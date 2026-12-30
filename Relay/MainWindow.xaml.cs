@@ -1,0 +1,283 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using System.Windows.Interop;
+using Forms=System.Windows.Forms;
+
+namespace Quadstellar;
+
+public partial class MainWindow : Window
+{
+    readonly RelayEngine engine;
+    readonly DispatcherTimer timer=new() { Interval=TimeSpan.FromMilliseconds(40) };
+    readonly Forms.NotifyIcon tray=new();
+    readonly List<Button> tiles=new();
+    int mode=106,tint=0x5FF0DC;
+    long epoch=Environment.TickCount64, checkNetwork;
+    bool quitting, checking, networkPage, applying;
+    long checkUpdates;
+    TaskCompletionSource<bool>? pending;
+    readonly Brush mint=Paint(0x60E6CF), ink=Paint(0xF0F6FF), sub=Paint(0xA8BBCE), panel=Paint(0x152232), active=Paint(0x16353B);
+    [DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr handle,int attribute,ref int value,int size);
+
+    public MainWindow() {
+        InitializeComponent();
+        engine=new RelayEngine(new LocalData());
+        engine.Changed=Refresh;
+        engine.Approve=Approve;
+        engine.OnStudio=s=>{
+            tint=s.Rgb; Speed.Value=s.Speed; Brightness.Value=s.Brightness;
+            Select(s.Mode);
+        };
+        SourceInitialized+=(_,_)=>{
+            int dark=1;
+            DwmSetWindowAttribute(new WindowInteropHelper(this).Handle,20,ref dark,sizeof(int));
+        };
+        Closing+=(_,e)=>{ if(!quitting) {e.Cancel=true; Hide();} };
+        StateChanged+=(_,_)=>{ if(WindowState==WindowState.Minimized) Hide(); };
+        PreviewKeyDown+=(_,e)=>{ if(e.Key==System.Windows.Input.Key.Escape && Overlay.IsVisible) CloseLayer(); };
+        Speed.ValueChanged+=(_,_)=>Labels();
+        Brightness.ValueChanged+=(_,_)=>Labels();
+        for(int i=0;i<LiveEffects.Count;i++) {
+            int m=100+i;
+            Button tile=new() { Margin=new Thickness(4),Padding=new Thickness(13,5,13,5), HorizontalContentAlignment=HorizontalAlignment.Stretch,ToolTip=LiveEffects.Description(m) };
+            tile.Click+=(_,_)=>Select(m);
+            tiles.Add(tile); Tiles.Children.Add(tile);
+        }
+        if(engine.Current is Scene s) { tint=s.Rgb; Speed.Value=s.Speed; Brightness.Value=s.Brightness; mode=s.Mode; }
+        Select(mode); Labels(); Refresh();
+    }
+
+    internal void Launch(bool hidden) {
+        tray.Text="Quadstellar Local";
+        tray.Icon=System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
+        tray.DoubleClick+=(_,_)=>Restore();
+        var menu=new Forms.ContextMenuStrip();
+        menu.Items.Add("Ouvrir Quadstellar",null,(_,_)=>Restore());
+        menu.Items.Add("Arrêter le Studio",null,async (_,_)=>await engine.SetAsync(null));
+        menu.Items.Add("Quitter",null,(_,_)=>Quit());
+        tray.ContextMenuStrip=menu;
+        tray.Visible=true;
+        timer.Tick+=Tick;
+        timer.Start();
+        checkUpdates=Environment.TickCount64+3600000;
+        if(!hidden) Restore(); else _=ReleaseCheck.CheckAsync(this,false);
+    }
+    internal void Restore() {
+        Show(); WindowState=WindowState.Normal; Activate();
+        _=ReleaseCheck.CheckAsync(this,false);
+    }
+    void Quit() {
+        quitting=true; pending?.TrySetResult(false);
+        timer.Stop(); tray.Visible=false; tray.Dispose(); engine.Dispose();
+        Application.Current.Shutdown();
+    }
+    void Refresh() {
+        Pair.Content=engine.Paired?"Téléphone associé":"Associer mon téléphone";
+        State.Text=engine.Status;
+        Dot.Fill=engine.Ready?mint:engine.Paired?Paint(0xFFBD77):sub;
+        Stop.IsEnabled=engine.Playing; Power.IsEnabled=engine.Paired;
+        Apply.Content=engine.Paired?"Appliquer au boîtier":"Associer pour appliquer";
+        if(networkPage && engine.Paired && pending==null) CloseLayer();
+    }
+    static SolidColorBrush Paint(int rgb) {
+        var b=new SolidColorBrush(Color.FromRgb((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb));
+        b.Freeze(); return b;
+    }
+    static int Fade(int c,int brightness) {
+        int result=0;
+        for(int n=0;n<24;n+=8) result|=(((c>>n)&255)*brightness/100)<<n;
+        return result;
+    }
+    void Select(int selected) {
+        mode=selected; epoch=Environment.TickCount64;
+        EffectTitle.Text=LiveEffects.Name(mode); EffectInfo.Text=LiveEffects.Description(mode);
+        for(int i=0;i<tiles.Count;i++) {
+            int m=i+100;
+            var button=tiles[i];
+            bool current=m==selected;
+            button.Background=current?active:panel;
+            button.BorderBrush=current?mint:Paint(0x203142);
+            var contents=new StackPanel();
+            var header=new DockPanel();
+            if(current) {
+                var mark=new TextBlock{Text="✓",Foreground=mint};
+                DockPanel.SetDock(mark,Dock.Right); header.Children.Add(mark);
+            }
+            header.Children.Add(new TextBlock{Text=LiveEffects.Name(m),FontSize=15,Foreground=current?mint:ink});
+            contents.Children.Add(header);
+            var brush=new LinearGradientBrush{StartPoint=new Point(0,.5),EndPoint=new Point(1,.5)};
+            for(int j=0;j<=32;j++) {
+                int sample=LiveEffects.Color(m,tint,0,j/32.0);
+                brush.GradientStops.Add(new GradientStop(Paint(sample).Color,j/32.0));
+            }
+            contents.Children.Add(new Border{Background=brush,Height=6,CornerRadius=new CornerRadius(4),Margin=new Thickness(0,8,0,0)});
+            button.Content=contents;
+            System.Windows.Automation.AutomationProperties.SetName(button,LiveEffects.Name(m));
+        }
+        Tints.Children.Clear();
+        Tints.Visibility=LiveEffects.Tintable(mode)?Visibility.Visible:Visibility.Collapsed;
+        foreach(int rgb in new[]{0x5FF0DC,0x4690FF,0xA273FF,0xFF4584,0xFF9341,0xFFEA82,0xFFFFFF}) {
+            var b=new Button {Background=Paint(rgb),BorderBrush=tint==rgb?ink:Brushes.Transparent,Height=23,Width=30,Margin=new Thickness(0,0,8,0),Padding=new Thickness(0),ToolTip="#"+rgb.ToString("X6")};
+            b.Click+=(_,_)=>{tint=rgb;Select(mode);};
+            Tints.Children.Add(b);
+        }
+        Draw();
+    }
+    void Labels() {
+        LightLabel.Text=Brightness.Value.ToString("0")+" %";
+        SpeedLabel.Text=Speed.Value.ToString("0")+" %";
+    }
+    Scene Draft()=>new(mode,tint,(int)Brightness.Value,(int)Speed.Value);
+    void Draw() {
+        Scene s=Draft();
+        bool playing=engine.Ready && engine.Current is Scene x && x.Mode==mode && x.Brightness==s.Brightness && x.Speed==s.Speed && (x.Rgb&0xffffff)==tint;
+        string label=playing?"EN DIRECT":"APERÇU";
+        if(ModeLabel.Text!=label) ModeLabel.Text=label;
+        double phase=playing?engine.Phase(s):((Environment.TickCount64-epoch)*.001/LiveEffects.PeriodSeconds(mode,s.Speed))%1;
+        var colors=s.Sample(phase);
+        for(int i=0;i<6;i++) colors[i]=Fade(colors[i],s.Brightness);
+        Model.SetLights(colors);
+    }
+
+    async void Tick(object? sender,EventArgs e) {
+        long now=Environment.TickCount64;
+        if(IsVisible && WindowState!=WindowState.Minimized) Draw();
+        if(now>=checkUpdates) {
+            checkUpdates=now+3600000;
+            _=ReleaseCheck.CheckAsync(this,false);
+        }
+        if(checking || quitting) return;
+        checking=true;
+        try {
+            if(now>=checkNetwork && (engine.Paired || engine.Inviting)) {
+                checkNetwork=now+6000;
+                var all=Adapter.All();
+                var current=all.FirstOrDefault(a=>a==engine.Network)??all.FirstOrDefault(a=>a.Key==(engine.NetworkId??engine.Network?.Key));
+                await engine.BindAsync(current);
+            }
+            await engine.TickAsync();
+        } finally {checking=false;}
+    }
+
+    async Task ApplyScene(Scene? scene) {
+        if(applying) return;
+        if(!engine.Paired) { PairClick(this,new RoutedEventArgs()); return; }
+        applying=true;
+        try {
+            var reply=await engine.SetAsync(scene);
+            Refresh(); State.Text=reply.text;
+        } finally {applying=false;}
+    }
+    async void ApplyClick(object sender,RoutedEventArgs e)=>await ApplyScene(Draft());
+    async void StopClick(object sender,RoutedEventArgs e)=>await ApplyScene(null);
+    async void PowerClick(object sender,RoutedEventArgs e)=>await ApplyScene(new Scene(0,0,80,50,false));
+
+    void Layer(string title) {
+        Panel.Children.Clear();
+        Overlay.Visibility=Visibility.Visible;
+        Text(title,22,ink,true);
+    }
+    void CloseLayer() {
+        pending?.TrySetResult(false);
+        networkPage=false; Overlay.Visibility=Visibility.Collapsed;
+    }
+    TextBlock Text(string text,int size=14,Brush? color=null,bool bold=false) {
+        var t=new TextBlock{Text=text, FontSize=size, TextWrapping=TextWrapping.Wrap, Foreground=color??sub,
+            FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,Margin=new Thickness(0,0,0,11)};
+        Panel.Children.Add(t);return t;
+    }
+    Button AddButton(string label,Action click,bool primary=false) {
+        var b=new Button{Content=label,Margin=new Thickness(0,7,0,0),Background=primary?mint:Paint(0x26394D),
+            Foreground=primary?Paint(0x0B1920):ink};
+        b.Click+=(_,_)=>click();
+        Panel.Children.Add(b);
+        return b;
+    }
+    void PairClick(object sender,RoutedEventArgs e) {
+        if(pending!=null) return;
+        networkPage=true;
+        Layer(engine.Paired?"Relais Windows":"Associer mon téléphone");
+        if(engine.Paired) {
+            Text(engine.Status,15,mint,true);
+            Text(engine.Network==null?"En attente du réseau associé.":"Adresse du PC     "+engine.Network.Ip,16,ink);
+            Text("Sur Android, choisis un effet puis touche « Appliquer via le PC ». Tu peux ensuite verrouiller le téléphone. Le PC doit rester éveillé et connecté au réseau.");
+            Text("Si l’adresse change, modifie-la dans le menu PC sur ton téléphone.");
+            AddButton("Fermer",CloseLayer,true);
+            AddButton("Dissocier le téléphone",async ()=>{
+                if(MessageBox.Show(this,"Arrêter le Studio et retirer ce téléphone du relais Windows ? Le boîtier restera associé à ton téléphone.","Quadstellar Local",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes) {
+                    await engine.ForgetAsync(); CloseLayer();
+                }
+            });
+            return;
+        }
+        if(engine.Inviting && engine.Network!=null) { ShowInvite();return; }
+        Text("1. Mets à jour Quadstellar Local sur Android sans le désinstaller. Connecte le boîtier dans l’application.");
+        Text("2. Choisis l’interface du PC sur le même réseau que ton téléphone et le boîtier.");
+        var networks=Adapter.All();
+        if(networks.Count==0) {
+            Text("Aucune adresse IPv4 locale disponible.",15,mint);
+            AddButton("Actualiser",()=>PairClick(this,new RoutedEventArgs()),true);
+        } else {
+            var combo=new ComboBox {ItemsSource=networks,SelectedIndex=0,Padding=new Thickness(8),FontSize=14,Margin=new Thickness(0,0,0,12)};
+            Panel.Children.Add(combo);
+            Text("Utilise un réseau de confiance. Si Windows le demande, autorise cette application uniquement sur ton réseau domestique. Aucune réinitialisation du boîtier n’est prévue.");
+            AddButton("Afficher le code du PC",async ()=>{
+                if(combo.SelectedItem is not Adapter net) return;
+                await engine.BindAsync(net,true);
+                if(engine.Network!=null) ShowInvite();
+                else { CloseLayer(); MessageBox.Show(this,engine.Status); }
+            },true);
+        }
+        AddButton("Fermer",CloseLayer);
+    }
+    void ShowInvite() {
+        Layer("Relier le téléphone");
+        Text("Sur Android, ouvre PC puis Relier mon PC et saisis ces informations. L’invitation reste ouverte cinq minutes.");
+        Text("Adresse IPv4 du PC",13);
+        Text(engine.Network!.Ip,22,ink,true);
+        Text("Code du PC",13);
+        string code=string.Join(" ",Enumerable.Range(0,5).Select(i=>engine.Pin.Substring(4*i,4)));
+        Text(code,22,mint,true).FontFamily=new FontFamily("Consolas");
+        Text("Vérifie ensuite que les six chiffres affichés sur les deux appareils correspondent avant d’accepter.");
+        AddButton("Annuler l’invitation",async ()=>{await engine.ForgetAsync();CloseLayer();});
+    }
+    async Task<bool> Approve(string digits) {
+        Restore(); networkPage=true;
+        Layer("Autoriser ce téléphone ?");
+        Text("Les mêmes six chiffres doivent être visibles sur ton téléphone. Accepte uniquement ta propre demande.");
+        Text(digits,34,mint,true);
+        Text("Le PC vérifiera la connexion au boîtier puis conservera son association locale. Cette demande expire dans 45 secondes.");
+        var answer=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        pending=answer;
+        AddButton("Les codes correspondent",()=>answer.TrySetResult(true),true);
+        AddButton("Refuser",()=>answer.TrySetResult(false));
+        bool ok=await Task.WhenAny(answer.Task,Task.Delay(45000))==answer.Task && await answer.Task;
+        pending=null; CloseLayer();
+        return ok;
+    }
+    void SettingsClick(object sender,RoutedEventArgs e) {
+        Layer("Réglages");
+        var launch=new CheckBox{Content="Lancer à l’ouverture de ma session Windows",IsChecked=Program.Startup};
+        Panel.Children.Add(launch);
+        launch.Click+=(_,_)=>{
+            try {Program.Startup=launch.IsChecked==true;}
+            catch {launch.IsChecked=false;MessageBox.Show(this,"Impossible de modifier le démarrage Windows.");}
+        };
+        Text("Le relais démarre dans la zone de notification et reprend le dernier effet Studio actif. Fermer la fenêtre garde le relais en marche.");
+        var auto=new CheckBox{Content="Vérifier les mises à jour sur GitHub chaque jour",IsChecked=ReleaseCheck.Enabled};
+        Panel.Children.Add(auto);
+        auto.Click+=(_,_)=>ReleaseCheck.Enabled=auto.IsChecked==true;
+        Text("Version 0.4.0   ·   Installation après confirmation");
+        AddButton("Vérifier maintenant",async ()=>await ReleaseCheck.CheckAsync(this,true));
+        AddButton("Quitter complètement",Quit);
+        AddButton("Terminé",CloseLayer,true);
+    }
+}

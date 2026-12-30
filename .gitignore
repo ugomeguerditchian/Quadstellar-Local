@@ -1,0 +1,26 @@
+# Sorties de compilation
+**/bin/
+**/obj/
+**/out/
+**/build/
+.gradle/
+.idea/
+.vs/
+*.user
+*.apk
+*.exe
+*.zip
+*.aab
+
+# Données locales et clés de signature
+.env
+local.properties
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+*.crt
+*.cer
+*.log

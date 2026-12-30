@@ -1,0 +1,18 @@
+<resources>
+    <style name="QuadDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog</item>
+        <item name="android:colorAccent">#61E5CF</item>
+        <item name="android:colorBackground">#141F2C</item>
+    </style>
+    <style name="QuadTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:alertDialogTheme">@style/QuadDialog</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">#0B1119</item>
+        <item name="android:colorAccent">#61E5CF</item>
+        <item name="android:colorPrimary">#141F2C</item>
+        <item name="android:colorPrimaryDark">#0B1119</item>
+        <item name="android:navigationBarColor">#0B1119</item>
+        <item name="android:statusBarColor">#0B1119</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
