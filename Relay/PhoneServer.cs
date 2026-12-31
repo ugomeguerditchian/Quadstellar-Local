@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace Quadstellar;
 
-internal sealed record Request(int v,string? op,string? token,string? scene,string? mac,string? ip,string? id,string? check,string? lang=null);
+internal sealed record Request(int v,string? op,string? token,string? scene,string? mac,string? ip,string? id,string? check,string? lang=null,int fans=2,string? firmware=null);
 internal sealed record Reply(bool ok,string text,bool playing=false,string lang="fr");
 
 /// <summary>Listen on one interface and accept one message per TLS connection. No network discovery.</summary>

@@ -30,6 +30,7 @@ static class Program
         public readonly List<byte[]> Sent = [];
         public readonly Queue<UdpReceiveResult> Replies = new();
         public bool Closed;
+        public bool TimeoutWhenEmpty;
         public Action<byte[]>? AfterSend;
         public void Add(byte[] data, string ip = Ip) =>
             Replies.Enqueue(new UdpReceiveResult(data, new IPEndPoint(IPAddress.Parse(ip), 5876)));
@@ -37,8 +38,16 @@ static class Program
         {
             ct.ThrowIfCancellationRequested();
             Check(!Closed && target.Address.ToString() == Ip && target.Port == 5876);
-            Check(data[1] == 0 && data[2] == 100);
-            Check(data.AsSpan(7, 26).SequenceEqual(Hex(Id + "00000000" + Mac)));
+            if (data[0] == 1)
+            {
+                Check(data.Length == 50 && data.AsSpan(0, 27).SequenceEqual(Hex("017762696e64" + Id + "000000004a")));
+                Check(data.Skip(27).All(b => b == 0));
+            }
+            else
+            {
+                Check(data[1] == 0 && data[2] == 100);
+                Check(data.AsSpan(7, 26).SequenceEqual(Hex(Id + "00000000" + Mac)));
+            }
             if (Sent.Count != 0) Check(BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(3)) !=
                                         BinaryPrimitives.ReadUInt32LittleEndian(Sent[^1].AsSpan(3)));
             Sent.Add(data);
@@ -49,6 +58,7 @@ static class Program
         {
             Check(!Closed);
             if (Replies.Count != 0) return Replies.Dequeue();
+            if (TimeoutWhenEmpty) throw new SocketException((int)SocketError.TimedOut);
             await Task.Delay(-1, ct);
             throw new Exception("Expected a timeout");
         }
@@ -60,8 +70,126 @@ static class Program
         }
     }
 
+    static async Task DirectPairing()
+    {
+        var fake = new Fake { TimeoutWhenEmpty = true };
+        Task<Controller.CaseInfo?> Pair(string ip = Ip, string id = Id, CancellationToken ct = default) =>
+            Controller.PairAsync(id, ip, Local, ct, address => { Check(address.ToString() == Local); return fake; });
+        foreach (var ip in new[]{ "0.0.0.0", "255.255.255.255", "127.0.0.1", "224.0.0.1", "203.0.113.1", Local })
+            await Throws<ArgumentException>(() => Pair(ip));
+        await Throws<ArgumentException>(() => Pair(id: new string('0', 32)));
+        await Throws<OperationCanceledException>(() => Pair(ct: new CancellationToken(true)));
+        Check(fake.Sent.Count == 0);
+
+        // Same offsets and firmware as the Android QuadTransportTest discovery fixture.
+        byte[] response = new byte[110];
+        response[0] = 1;
+        response[2] = 100;
+        Hex(Id).CopyTo(response, 7);
+        Hex(Mac).CopyTo(response, 27);
+        response[34] = 1;
+        response[36] = 9;
+        response[39] = 31;
+        response[40] = 7;
+        response[42] = 2;
+        response[55] = 6;
+        fake.Add(response, "192.168.10.77");
+        fake.Add(response[..102]);
+        fake.Add(new byte[0]);
+        fake.Add([..response, ..new byte[91]]);
+        foreach (int i in new[]{ 0, 2, 7, 22, 40, 42, 55 })
+        {
+            byte[] bad = (byte[])response.Clone();
+            bad[i] ^= 0x80;
+            fake.Add(bad);
+        }
+        foreach (byte value in new byte[]{0, 255})
+        {
+            byte[] bad = (byte[])response.Clone();
+            bad.AsSpan(27, 6).Fill(value);
+            fake.Add(bad);
+        }
+        byte[] five = (byte[])response.Clone();
+        five[55] = 5;
+        fake.Add(five);
+        fake.Add(response);
+        Check(await Pair() == new Controller.CaseInfo(Mac, 2, "1.0.9"));
+        Check(fake.Closed && fake.Sent.Count == 1 && fake.Sent[0][0] == 1 && fake.Replies.Count == 0);
+
+        fake = new Fake { TimeoutWhenEmpty = true };
+        Check(await Pair() is null && fake.Closed && fake.Sent.Count == 1);
+        fake = new Fake();
+        response[42] = 1;
+        fake.Add(response[..103]);
+        Check(await Pair() == new Controller.CaseInfo(Mac, 1, "1.0.9"));
+
+        using var cancel = new CancellationTokenSource();
+        fake = new Fake { AfterSend = _ => cancel.Cancel() };
+        await Throws<OperationCanceledException>(() => Pair(ct: cancel.Token));
+        Check(fake.Closed && fake.Sent.Count == 1);
+    }
+
+    static async Task DesktopControls()
+    {
+        var fake = new Fake { TimeoutWhenEmpty = true };
+        using var c = new Controller(Id, Mac, Ip, Local, _ => fake);
+        await Throws<InvalidOperationException>(() => c.ReadAsync(None));
+        await Throws<InvalidOperationException>(() => c.VentsAsync(true, None));
+        await Throws<InvalidOperationException>(() => c.FanAsync(0, 1, 100, None));
+        Check(fake.Sent.Count == 0);
+        byte[] temp = Hex("0c006401020304" + Id + "00000000" + Mac + "00032001");
+        byte[] fans = Hex("0c006401020304" + Id + "00000000" + Mac + "00020000000004b00000000640");
+        fake.Add(temp);
+        Check(await c.VerifyAsync(None));
+        fake.Add(temp);
+        fake.Add(fans, "192.168.10.77");
+        fake.Add(fans[..40]);
+        fake.Add(fans);
+        fake.Add(temp);
+        Check(await c.ReadAsync(None) == new Controller.Readings(32.1, 1200, 1600));
+        Check(fake.Sent[1][37] == 2 && fake.Sent[2][37] == 3 && fake.Replies.Count == 0);
+        fake.Add(fans[..41]);
+        Check(await c.ReadAsync(None) == new Controller.Readings(null, 1200, null));
+        Check(await c.ReadAsync(None) == new Controller.Readings(null, null, null));
+        fake.AfterSend = p => { if (p[0] == 12 && p[37] == 3) fake.Add(temp); };
+        Check(await c.ReadAsync(None) == new Controller.Readings(32.1, null, null));
+        fake.AfterSend = null;
+        fake.Add(fans);
+        temp[35] = 254;
+        temp[36] = 5;
+        fake.Add(temp);
+        Check(await c.ReadAsync(None) == new Controller.Readings(-1.5, 1200, 1600));
+
+        int first = fake.Sent.Count;
+        await c.FanAsync(0, 0, 100, None);
+        await c.FanAsync(0, 1, 100, None);
+        await c.FanAsync(1, 2, 65, None);
+        await c.FanAsync(1, 3, 75, None);
+        await c.FanAsync(0, 3, 30, None);
+        await c.VentsAsync(true, None);
+        await c.VentsAsync(false, None);
+        fake.Expect(first, "08 02 01 00 01 00 64 00");
+        fake.Expect(first + 1, "08 02 01 00 01 01 64 00");
+        fake.Expect(first + 2, "08 02 01 01 01 02 41 00");
+        fake.Expect(first + 3, "08 02 01 01 03 03 4b 00");
+        fake.Expect(first + 4, "08 02 01 00 03 03 1e 00");
+        fake.Expect(first + 5, "08 03 01 01 00 00 00 00");
+        fake.Expect(first + 6, "08 03 01 00 00 00 00 00");
+        foreach (var group in new[] {-1, 2})
+            await Throws<ArgumentOutOfRangeException>(() => c.FanAsync(group, 1, 100, None));
+        foreach (var profile in new[] {-1, 4})
+            await Throws<ArgumentOutOfRangeException>(() => c.FanAsync(1, profile, 100, None));
+        foreach (var speed in new[] {0, 29, 101})
+            await Throws<ArgumentOutOfRangeException>(() => c.FanAsync(1, 3, speed, None));
+        await Throws<OperationCanceledException>(() => c.ReadAsync(new CancellationToken(true)));
+        await Throws<OperationCanceledException>(() => c.VentsAsync(false, new CancellationToken(true)));
+        Check(fake.Sent.Count == first + 7);
+    }
+
     static async Task Main()
     {
+        await DirectPairing();
+        await DesktopControls();
         var fake = new Fake();
         Controller Make(string id = Id, string mac = Mac, string ip = Ip, string local = Local) =>
             new(id, mac, ip, local, address => { Check(address.ToString() == Local); return fake; });

@@ -51,11 +51,11 @@ public final class MainActivity extends LocalActivity {
 
     private void pcMenu() {
         LinearLayout l=stack(); pad(l,19,10);
-        add(l,text(remote.enabled()?L.s("Windows controls the lights. Your phone still controls the fans and vents over Wi-Fi.","Windows pilote l’éclairage. Les ventilateurs et les volets restent accessibles en Wi-Fi direct."):L.s("Your PC can keep Studio effects running even when your phone is off.","Le PC peut continuer les effets du Studio même si tu éteins le téléphone."),15,INK,false),2);
+        add(l,text(remote.enabled()?L.s("Your PC controls the lights. You can still adjust fans and vents over Wi-Fi from your phone.","Le PC pilote l’éclairage. Tu peux toujours régler les ventilateurs et les volets depuis ton téléphone en Wi-Fi."):L.s("Your PC can keep Studio effects running even when your phone is off.","Le PC peut continuer les effets du Studio même si tu éteins le téléphone."),15,INK,false),2);
         ScrollView settings=new ScrollView(this);
         settings.addView(l,FULL,AUTO);
-        AlertDialog d=new AlertDialog.Builder(this).setTitle("Quadstellar Local  ·  0.5.0").setView(settings).setNegativeButton(L.s("Close","Fermer"),null).create();
-        add(l,btn(remote.paired()?L.s("Manage Windows relay","Gérer le relais Windows"):L.s("Pair my PC","Relier mon PC"),BG,MINT,()->{d.dismiss();remote.open();}),16);
+        AlertDialog d=new AlertDialog.Builder(this).setTitle("Quadstellar Local  ·  0.6.0").setView(settings).setNegativeButton(L.s("Close","Fermer"),null).create();
+        add(l,btn(remote.paired()?L.s("Manage desktop relay","Gérer le relais PC"):L.s("Pair my PC","Relier mon PC"),BG,MINT,()->{d.dismiss();remote.open();}),16);
         rule(l);
         String[] names={L.s("System","Système"),"English","Français"};
         int selected=Arrays.asList(LANGUAGES).indexOf(L.language());
@@ -122,7 +122,7 @@ public final class MainActivity extends LocalActivity {
         brand.setSingleLine(true); brand.setAutoSizeTextTypeUniformWithConfiguration(14,max<365?21:26,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         part(title,brand,1,0);
         pc=btn("PC",MINT,TINT,this::pcMenu); pc.setTextSize(13); pc.setMinHeight(dp(44)); pad(pc,9,5);
-        pc.setContentDescription(L.s("Windows relay, language and updates","Relais Windows et mises à jour")); part(title,pc,0,3);
+        pc.setContentDescription(L.s("Desktop relay, language and updates","Relais PC, langue et mises à jour")); part(title,pc,0,3);
         indicator=btn("",SUB,PANEL,this::connection); indicator.setTextSize(13); indicator.setMinHeight(dp(44)); part(title,indicator,0,5);
         hero=add(body,row(),4);
         float startYaw=chassis==null?OrbitCamera.DEFAULT_YAW:chassis.yaw();

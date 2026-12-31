@@ -45,7 +45,7 @@ internal sealed record Adapter(string Key,string Name,string Ip,IPAddress Mask,b
     }
     public override string ToString()=>Name+"   ·   "+Ip;
 }
-internal sealed record Link(string Installation,string Mac,string Ip,string NetworkId,string TokenHash);
+internal sealed record Link(string Installation,string Mac,string Ip,string NetworkId,string TokenHash,int FanCount=2,string Firmware="");
 internal sealed record Scene(int Mode, int Rgb, int Brightness, int Speed, bool On=true, bool Zones=false, int[]? Colors=null)
 {
     internal bool Animated=>On && LiveEffects.Valid(Mode);
@@ -72,18 +72,48 @@ internal sealed class LocalData
     readonly string folder;
     internal LocalData(string? path=null) {
         folder=path??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"QuadstellarLocal");
+#if DESKTOP_LINUX
+        if(OperatingSystem.IsLinux()) {
+            Directory.CreateDirectory(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            if(new DirectoryInfo(folder).LinkTarget!=null)
+                throw new IOException("Choose a local settings directory.");
+            File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        } else Directory.CreateDirectory(folder);
+#else
         Directory.CreateDirectory(folder);
+#endif
     }
     byte[]? Read(string file)
     {
         string p=Path.Combine(folder,file);
+#if DESKTOP_LINUX
+        return File.Exists(p)?File.ReadAllBytes(p):null;
+#else
         return File.Exists(p)?ProtectedData.Unprotect(File.ReadAllBytes(p),null,DataProtectionScope.CurrentUser):null;
+#endif
     }
     void Save(string file,byte[] content)
     {
         string path=Path.Combine(folder,file);
+#if DESKTOP_LINUX
+        var tmp=path+"."+Path.GetRandomFileName();
+        var mode=new FileStreamOptions { Access=FileAccess.Write, Mode=FileMode.CreateNew, Share=FileShare.None };
+        if(OperatingSystem.IsLinux()) mode.UnixCreateMode=UnixFileMode.UserRead|UnixFileMode.UserWrite;
+        using(var stream=new FileStream(tmp,mode)) stream.Write(content);
+        File.Move(tmp,path,true);
+#else
         File.WriteAllBytes(path+".new",ProtectedData.Protect(content,null,DataProtectionScope.CurrentUser));
         File.Move(path+".new",path,true);
+#endif
+    }
+    internal string InstallationId() {
+        var id=Read("installation.bin");
+        if(id==null) {
+            id=Guid.NewGuid().ToByteArray();
+            Save("installation.bin",id);
+        }
+        if(id.Length!=16) throw new InvalidDataException("Invalid local installation ID.");
+        return Convert.ToHexString(id);
     }
     internal Settings Load()=>Read("pair.bin") is byte[] data ? JsonSerializer.Deserialize<Settings>(data)??new() : new();
     internal void Write(Settings state)=>Save("pair.bin",JsonSerializer.SerializeToUtf8Bytes(state));
@@ -99,7 +129,13 @@ internal sealed class LocalData
             data=cert.Export(X509ContentType.Pfx);
             Save("tls.bin",data);
         }
-        try { return X509CertificateLoader.LoadPkcs12(data,null,X509KeyStorageFlags.UserKeySet); }
+        try { return X509CertificateLoader.LoadPkcs12(data,null,
+#if DESKTOP_LINUX
+            X509KeyStorageFlags.EphemeralKeySet
+#else
+            X509KeyStorageFlags.UserKeySet
+#endif
+        ); }
         finally { CryptographicOperations.ZeroMemory(data); }
     }
 }

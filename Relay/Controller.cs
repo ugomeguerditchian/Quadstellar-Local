@@ -8,9 +8,12 @@ using System.Threading.Tasks;
 
 namespace Quadstellar;
 
-/// <summary>Sequential lighting commands for the single case selected on the phone.</summary>
+/// <summary>Sequential commands for one case selected on the desktop or phone.</summary>
 internal sealed class Controller : IDisposable
 {
+    internal sealed record CaseInfo(string Mac, int FanCount, string Firmware);
+    internal sealed record Readings(double? Celsius, int? Intake, int? Exhaust);
+
     private readonly byte[] _installation, _mac;
     private readonly IPAddress _local;
     private readonly IPEndPoint _target;
@@ -57,6 +60,38 @@ internal sealed class Controller : IDisposable
         throw new ArgumentException("Invalid pairing identifier.");
     }
 
+    // Only the explicit desktop pairing action may submit wbind. Never broadcast it
+    // or repeat it on reconnect, verification or a regular telemetry request.
+    internal static Task<CaseInfo?> PairAsync(string installation, string ip, string localIp, CancellationToken ct) =>
+        PairAsync(installation, ip, localIp, ct, address => new UdpPort(address));
+
+    internal static async Task<CaseInfo?> PairAsync(string installation, string ip, string localIp,
+                                                   CancellationToken ct, Func<IPAddress, IPort> open)
+    {
+        ct.ThrowIfCancellationRequested();
+        byte[] id = Identifier(installation, 16);
+        var target = new IPEndPoint(PrivateAddress(ip), 5876);
+        var local = PrivateAddress(localIp);
+        if (target.Address.Equals(local))
+            throw new ArgumentException("Two distinct local addresses are required.");
+
+        byte[] request = new byte[50];
+        request[0] = 1;
+        "wbind"u8.CopyTo(request.AsSpan(1));
+        id.CopyTo(request, 6);
+        request[26] = 74;
+        using var port = open(local);
+        // Android requires the full six-zone response (58 + 5 × 9 bytes).
+        byte[]? reply = await ExchangeAsync(port, target, request, 3, p =>
+            p.Length >= 103 && p[0] == 1 && p[2] == 100 &&
+            p.AsSpan(7, 16).SequenceEqual(id) && p[40] <= 9 && p[42] is 1 or 2 && p[55] == 6 &&
+            p.AsSpan(27, 6).ContainsAnyExcept((byte)0) &&
+            p.AsSpan(27, 6).ContainsAnyExcept((byte)255), ct)
+            .ConfigureAwait(false);
+        return reply is null ? null : new CaseInfo(Convert.ToHexString(reply.AsSpan(27, 6)),
+            reply[42], $"{reply[34]}.{reply[35]}.{reply[36]}");
+    }
+
     private byte[] Packet(byte type, int length)
     {
         byte[] packet = new byte[length];
@@ -81,8 +116,8 @@ internal sealed class Controller : IDisposable
         try
         {
             // Request fan speed only if the temperature request produced no valid response.
-            if (!await CheckTelemetryAsync(port, 3, ct).ConfigureAwait(false) &&
-                !await CheckTelemetryAsync(port, 2, ct).ConfigureAwait(false)) return false;
+            if (await TelemetryAsync(port, 3, ct).ConfigureAwait(false) is null &&
+                await TelemetryAsync(port, 2, ct).ConfigureAwait(false) is null) return false;
             ct.ThrowIfCancellationRequested();
             ObjectDisposedException.ThrowIf(_disposed, this);
             _verified = port;
@@ -94,42 +129,71 @@ internal sealed class Controller : IDisposable
         }
     }
 
-    private async Task<bool> CheckTelemetryAsync(IPort port, byte subject, CancellationToken ct)
+    internal async Task<Readings> ReadAsync(CancellationToken ct)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        var port = _verified ?? throw new InvalidOperationException("Check the connection to the case.");
+        byte[]? fans = await TelemetryAsync(port, 2, ct).ConfigureAwait(false);
+        byte[]? temp = await TelemetryAsync(port, 3, ct).ConfigureAwait(false);
+        // One sensor can time out independently. Don't replace missing values with zero.
+        return new Readings(
+            temp is null ? null : unchecked((sbyte)temp[35]) + temp[36] / 10.0,
+            fans is null ? null : BinaryPrimitives.ReadUInt16BigEndian(fans.AsSpan(39)),
+            fans is { Length: >= 46 } ? BinaryPrimitives.ReadUInt16BigEndian(fans.AsSpan(44)) : null);
+    }
+
+    private Task<byte[]?> TelemetryAsync(IPort port, byte subject, CancellationToken ct)
+    {
+        byte[] query = Packet(12, 50);
+        query[33] = 74;
+        query[37] = subject;
+        return ExchangeAsync(port, _target, query, 1, p =>
+            p.Length >= 37 && p[0] == 12 && p[2] == 100 &&
+            p[34] == subject && (subject == 3 ? p[36] <= 9 : p.Length >= 41) &&
+            p.AsSpan(7, 16).SequenceEqual(_installation) && p.AsSpan(27, 6).SequenceEqual(_mac), ct);
+    }
+
+    private static async Task<byte[]?> ExchangeAsync(IPort port, IPEndPoint target, byte[] request,
+                                                    int seconds, Func<byte[], bool> accept, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(TimeSpan.FromSeconds(1));
+        limit.CancelAfter(TimeSpan.FromSeconds(seconds));
         try
         {
-            byte[] query = Packet(12, 50);
-            query[33] = 74;
-            query[37] = subject;
-            await port.SendAsync(query, _target, limit.Token).ConfigureAwait(false);
+            await port.SendAsync(request, target, limit.Token).ConfigureAwait(false);
             while (true)
             {
                 limit.Token.ThrowIfCancellationRequested();
                 var response = await port.ReceiveAsync(limit.Token).ConfigureAwait(false);
                 byte[] p = response.Buffer;
-                if (!response.RemoteEndPoint.Address.Equals(_target.Address) ||
-                    p.Length is < 37 or > 200 || p[0] != 12 || p[2] != 100 ||
-                    p[34] != subject || (subject == 3 ? p[36] > 9 : p.Length < 41) ||
-                    !p.AsSpan(7, 16).SequenceEqual(_installation) ||
-                    !p.AsSpan(27, 6).SequenceEqual(_mac)) continue;
+                if (!response.RemoteEndPoint.Address.Equals(target.Address) || p.Length > 200 || !accept(p)) continue;
                 limit.Token.ThrowIfCancellationRequested();
-                return true;
+                return p;
             }
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            return false;
+            return null;
         }
         catch (SocketException e) when (e.SocketErrorCode is SocketError.ConnectionReset or
                                        SocketError.ConnectionRefused or SocketError.TimedOut)
         {
             ct.ThrowIfCancellationRequested();
-            return false;
+            return null;
         }
     }
+
+    internal Task FanAsync(int group, int profile, int speed, CancellationToken ct)
+    {
+        if (group is < 0 or > 1) throw new ArgumentOutOfRangeException(nameof(group));
+        if (profile is < 0 or > 3) throw new ArgumentOutOfRangeException(nameof(profile));
+        if (speed is < 30 or > 100) throw new ArgumentOutOfRangeException(nameof(speed));
+        return SendAsync([8, 2, 1, (byte)group, (byte)(profile == 3 ? 3 : 1), (byte)profile, (byte)speed, 0], ct);
+    }
+
+    internal Task VentsAsync(bool open, CancellationToken ct) =>
+        SendAsync([8, 3, 1, (byte)(open ? 1 : 0), 0, 0, 0, 0], ct);
 
     internal Task PowerAsync(int rgb, int brightness, CancellationToken ct) =>
         SendAsync(Light(true, 0, [rgb], brightness, 50, true), ct);

@@ -1,0 +1,80 @@
+name: Native ARM64 tests
+
+on:
+  push:
+    branches: [main, arm64-preview]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE: '1'
+
+jobs:
+  native:
+    name: ${{ matrix.rid }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04-arm
+            rid: linux-arm64
+            project: Linux/Quadstellar.Linux.csproj
+          - os: windows-11-arm
+            rid: win-arm64
+            project: Relay/Quadstellar.csproj
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test controller packets in memory
+        run: dotnet run --project Tests/ControllerTests.csproj -c Release
+
+      - name: Test engine with a simulated case
+        run: dotnet run --project EngineTests/EngineTests.csproj -c Release
+
+      - name: Build standalone executable
+        run: dotnet publish ${{ matrix.project }} -c Release -r ${{ matrix.rid }} -p:SelfContained=true -o out/arm64
+
+      - name: Check Linux host and ELF architecture, then run offline self-test
+        if: runner.os == 'Linux'
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          app=out/arm64/quadstellar-local
+          LC_ALL=C readelf -h "$app" | grep -E 'Machine:[[:space:]]+AArch64$'
+          "$app" --self-test
+
+      - name: Check Windows host and PE architecture, then run offline self-test
+        if: runner.os == 'Windows'
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'Arm64') {
+            throw 'The Windows runner must be ARM64.'
+          }
+          $app = (Resolve-Path -LiteralPath 'out/arm64/Quadstellar-Windows.exe').Path
+          $stream = [System.IO.File]::OpenRead($app)
+          try {
+            $pe = [System.Reflection.PortableExecutable.PEReader]::new($stream)
+            try {
+              if ($pe.PEHeaders.CoffHeader.Machine -ne 'Arm64') {
+                throw 'Expected an ARM64 Windows executable.'
+              }
+            } finally { $pe.Dispose() }
+          } finally { $stream.Dispose() }
+          $process = Start-Process -FilePath $app -ArgumentList '--self-test' -WindowStyle Hidden -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Self-test failed with exit code $($process.ExitCode)." }

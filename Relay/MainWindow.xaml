@@ -47,11 +47,12 @@
   </Style>
  </Window.Resources>
  <Grid>
-  <Grid Margin="25,19,25,17">
+  <Grid Margin="25,19,25,17" x:Name="Workspace">
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <DockPanel Margin="0,0,0,18">
     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-     <Button x:Name="Pair" Click="PairClick" Foreground="#73EAD4" Background="#143532" Content="Pair my phone"/>
+     <Button x:Name="Connect" Click="ConnectClick" Foreground="#73EAD4" Background="#143532" Content="Connect case"/>
+     <Button x:Name="Pair" Click="PairClick" Margin="10,0,0,0" Content="Pair my phone"/>
      <Button Margin="10,0,0,0" Click="SettingsClick" x:Name="SettingsButton" Content="Settings"/>
     </StackPanel>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -67,28 +68,119 @@
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel>
        <TextBlock x:Name="ModeLabel" Foreground="{StaticResource Mint}" Text="PREVIEW" FontWeight="Bold" FontSize="12" VerticalAlignment="Center"/>
-       <TextBlock Text="QUADSTELLAR" Style="{StaticResource Label}" FontWeight="SemiBold" HorizontalAlignment="Right" FontSize="11"/>
+       <TextBlock x:Name="ZoneCount" Style="{StaticResource Label}" FontWeight="SemiBold" HorizontalAlignment="Right" FontSize="12"/>
       </DockPanel>
       <q:CaseView x:Name="Model" Grid.Row="1" Margin="0,10,0,10"/>
-      <StackPanel Grid.Row="2">
+      <StackPanel Grid.Row="2" x:Name="EffectDetails">
        <TextBlock x:Name="EffectTitle" FontSize="25" FontWeight="SemiBold"/>
        <TextBlock x:Name="EffectInfo" FontSize="14" Foreground="{StaticResource Soft}" TextWrapping="Wrap" MinHeight="42" Margin="0,4,0,10"/>
        <StackPanel Orientation="Horizontal" x:Name="Tints" Height="32" Margin="0,0,0,8"/>
-       <DockPanel><TextBlock x:Name="LightTitle" Text="Brightness" Style="{StaticResource Label}"/><TextBlock x:Name="LightLabel" HorizontalAlignment="Right"/></DockPanel>
-       <Slider x:Name="Brightness" Minimum="2" Value="80" Margin="0,1,0,5" AutomationProperties.Name="Brightness"/>
-       <DockPanel><TextBlock x:Name="SpeedTitle" Text="Speed" Style="{StaticResource Label}"/><TextBlock x:Name="SpeedLabel" HorizontalAlignment="Right"/></DockPanel>
-       <Slider x:Name="Speed" Value="50" Margin="0,1,0,0" AutomationProperties.Name="Speed"/>
+       <StackPanel x:Name="BrightnessGroup">
+        <DockPanel><TextBlock x:Name="LightTitle" Text="Brightness" Style="{StaticResource Label}"/><TextBlock x:Name="LightLabel" HorizontalAlignment="Right"/></DockPanel>
+        <Slider x:Name="Brightness" Minimum="2" Value="80" Margin="0,1,0,5" AutomationProperties.Name="Brightness"/>
+       </StackPanel>
+       <StackPanel x:Name="SpeedGroup">
+        <DockPanel><TextBlock x:Name="SpeedTitle" Text="Speed" Style="{StaticResource Label}"/><TextBlock x:Name="SpeedLabel" HorizontalAlignment="Right"/></DockPanel>
+        <Slider x:Name="Speed" Value="50" Margin="0,1,0,0" AutomationProperties.Name="Speed"/>
+       </StackPanel>
+      </StackPanel>
+      <StackPanel Grid.Row="2" x:Name="MonitorPanel" Visibility="Collapsed">
+       <DockPanel Margin="0,2,0,13">
+        <Button DockPanel.Dock="Right" x:Name="ReadNow" Padding="12,7" Click="ReadClick"/>
+        <TextBlock x:Name="MonitorTitle" VerticalAlignment="Center" FontSize="19" FontWeight="SemiBold"/>
+       </DockPanel>
+       <Border Background="#152232" CornerRadius="12" Padding="14,11">
+        <StackPanel>
+         <DockPanel>
+          <TextBlock x:Name="CaseTempLabel" Style="{StaticResource Label}"/>
+          <TextBlock x:Name="CaseTemp" Foreground="{StaticResource Mint}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+         </DockPanel>
+         <Border Height="1" Background="#2A3D52" Margin="0,10"/>
+         <DockPanel>
+          <TextBlock x:Name="IntakeLabel" Style="{StaticResource Label}"/>
+          <TextBlock x:Name="IntakeReading" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+         </DockPanel>
+         <DockPanel Margin="0,7,0,0">
+          <TextBlock x:Name="ExhaustLabel" Style="{StaticResource Label}"/>
+          <TextBlock x:Name="ExhaustReading" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+         </DockPanel>
+        </StackPanel>
+       </Border>
+       <TextBlock x:Name="MonitorNote" TextWrapping="Wrap" Style="{StaticResource Label}" Margin="1,10,1,0"/>
       </StackPanel>
      </Grid>
     </Border>
     <Grid Grid.Column="2">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <DockPanel Margin="4,0,4,10">
-      <TextBlock Text="Studio" FontSize="24" FontWeight="SemiBold"/>
-      <TextBlock x:Name="ZoneCount" Text="12 effects  /  6 zones" HorizontalAlignment="Right" Style="{StaticResource Label}"/>
-     </DockPanel>
+     <Border Margin="4,0,4,9" Background="#101B28" CornerRadius="13" Padding="4">
+      <UniformGrid Rows="1" Columns="3">
+       <Button x:Name="StudioTab" Padding="6,8" Content="Studio" Click="StudioClick"/>
+       <Button x:Name="LightTab" Margin="4,0" Padding="6,8" Content="Lighting" Click="LightClick"/>
+       <Button x:Name="CaseTab" Padding="6,8" Content="Case controls" Click="CaseClick"/>
+      </UniformGrid>
+     </Border>
      <UniformGrid Rows="6" Columns="2" x:Name="Tiles" Grid.Row="1"/>
-     <Grid Grid.Row="2" Margin="4,14,4,0" Height="47">
+     <ScrollViewer Grid.Row="1" x:Name="LightPage" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" Padding="4,3,4,0">
+      <StackPanel>
+       <UniformGrid Rows="1" Columns="2">
+        <Button x:Name="AllZones" Margin="0,0,4,0" Click="AllClick"/>
+        <Button x:Name="ByZone" Margin="4,0,0,0" Click="ZonesClick"/>
+       </UniformGrid>
+       <Button x:Name="NativePicker" Click="NativeClick" HorizontalContentAlignment="Stretch" Margin="0,10,0,0">
+        <DockPanel>
+         <TextBlock DockPanel.Dock="Right" Text="⌄" Foreground="{StaticResource Mint}" FontSize="18"/>
+         <TextBlock x:Name="NativeLabel" Style="{StaticResource Label}"/>
+         <TextBlock x:Name="NativeTitle" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="5,0,12,0"/>
+        </DockPanel>
+       </Button>
+       <TextBlock x:Name="NativeNote" TextWrapping="Wrap" Foreground="{StaticResource Soft}" FontSize="15" Margin="0,12,0,0"/>
+       <UniformGrid x:Name="ZonePicker" Rows="2" Columns="3" Margin="-3,8,-3,0"/>
+       <StackPanel x:Name="Mixer">
+        <DockPanel Margin="1,14,1,9">
+         <TextBlock x:Name="Hex" DockPanel.Dock="Right" FontFamily="Consolas" VerticalAlignment="Center"/>
+         <TextBlock x:Name="ColorTitle" FontSize="18" FontWeight="SemiBold"/>
+        </DockPanel>
+        <UniformGrid x:Name="Swatches" Rows="1" Columns="8" Margin="-3,0,-3,5"/>
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="36"/></Grid.ColumnDefinitions>
+         <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+         <TextBlock x:Name="RLabel" Style="{StaticResource Label}" Margin="0,0,14,0"/>
+         <TextBlock x:Name="GLabel" Style="{StaticResource Label}" Grid.Row="1"/>
+         <TextBlock x:Name="BLabel" Style="{StaticResource Label}" Grid.Row="2"/>
+         <Slider x:Name="Red" Grid.Column="1" Maximum="255"/>
+         <Slider x:Name="Green" Grid.Column="1" Grid.Row="1" Maximum="255"/>
+         <Slider x:Name="Blue" Grid.Column="1" Grid.Row="2" Maximum="255"/>
+         <TextBlock x:Name="RValue" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+         <TextBlock x:Name="GValue" Grid.Column="2" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+         <TextBlock x:Name="BValue" Grid.Column="2" Grid.Row="2" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        </Grid>
+       </StackPanel>
+      </StackPanel>
+     </ScrollViewer>
+     <ScrollViewer Grid.Row="1" Grid.RowSpan="2" Visibility="Collapsed" x:Name="ControlsPage" VerticalScrollBarVisibility="Auto" Padding="4,2,4,0">
+      <StackPanel>
+       <TextBlock x:Name="FansTitle" FontSize="20" FontWeight="SemiBold" Margin="0,2,0,11"/>
+       <UniformGrid Rows="1" Columns="2">
+        <Button x:Name="FanIn" Margin="0,0,4,0" Click="IntakeClick"/>
+        <Button x:Name="FanOut" Margin="4,0,0,0" Click="ExhaustClick"/>
+       </UniformGrid>
+       <UniformGrid Rows="2" Columns="2" x:Name="FanProfiles" Margin="-4,7,-4,4"/>
+       <DockPanel x:Name="FanSlider" Margin="0,0,0,4">
+        <TextBlock x:Name="FanPercent" DockPanel.Dock="Right" Width="65" TextAlignment="Right" VerticalAlignment="Center"/>
+        <Slider x:Name="FixedSpeed" Minimum="30" Maximum="100" Value="100"/>
+       </DockPanel>
+       <TextBlock x:Name="FanAdvice" Style="{StaticResource Label}" Margin="1,3,1,10" TextWrapping="Wrap"/>
+       <Button x:Name="SetFan" Style="{StaticResource Primary}" Click="SendFan"/>
+       <Border Background="#203344" Height="1" Margin="0,16,0,12"/>
+       <TextBlock x:Name="VentsTitle" FontSize="20" FontWeight="SemiBold"/>
+       <TextBlock x:Name="VentsHint" TextWrapping="Wrap" Style="{StaticResource Label}" Margin="1,6,1,12"/>
+       <UniformGrid Rows="1" Columns="2">
+        <Button x:Name="VentsOpen" Margin="0,0,4,0" Click="OpenClick"/>
+        <Button x:Name="VentsClose" Margin="4,0,0,0" Click="ShutClick"/>
+       </UniformGrid>
+      </StackPanel>
+     </ScrollViewer>
+     <Grid Grid.Row="2" x:Name="LightActions" Margin="4,14,4,0" Height="47">
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <Button x:Name="Apply" Style="{StaticResource Primary}" Click="ApplyClick" Content="Apply to case"/>
       <Button Grid.Column="1" Margin="9,0,0,0" x:Name="Stop" Click="StopClick" Content="Stop"/>
@@ -97,14 +189,14 @@
     </Grid>
    </Grid>
    <DockPanel Grid.Row="2" Margin="2,16,2,0">
-    <TextBlock Text="v0.5.0" DockPanel.Dock="Right" Style="{StaticResource Label}"/>
+    <TextBlock Text="v0.6.0" DockPanel.Dock="Right" Style="{StaticResource Label}"/>
     <Ellipse x:Name="Dot" Width="9" Height="9" Fill="#95A6B7" Margin="0,1,9,0"/>
     <TextBlock x:Name="State" TextTrimming="CharacterEllipsis" Style="{StaticResource Label}"/>
    </DockPanel>
   </Grid>
   <Grid Name="Overlay" Background="#BE03090E" Visibility="Collapsed">
    <Border VerticalAlignment="Center" HorizontalAlignment="Center" Width="475" MaxHeight="540" CornerRadius="18" Background="#152232" BorderBrush="#32465C" BorderThickness="1" Padding="25">
-    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Panel"/></ScrollViewer>
+    <ScrollViewer x:Name="LayerScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Panel"/></ScrollViewer>
    </Border>
   </Grid>
  </Grid>

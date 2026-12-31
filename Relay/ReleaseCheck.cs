@@ -78,7 +78,8 @@ internal static class ReleaseCheck
         if (release.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
             foreach (var asset in assets.EnumerateArray())
                 if (asset.TryGetProperty("name", out var file) &&
-                    file.GetString() == $"Quadstellar-Windows-{version}.exe")
+                    file.GetString() == (System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64
+                        ? "Quadstellar-Windows-arm64.exe" : $"Quadstellar-Windows-{version}.exe"))
                     return version;
         throw new InvalidDataException();
     }

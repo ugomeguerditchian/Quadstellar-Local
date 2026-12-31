@@ -18,11 +18,11 @@ function Invoke-CheckedProgram {
 $src = "$PSScriptRoot\app\src\main"
 $work = "$PSScriptRoot\out\$([guid]::NewGuid().ToString('N').Substring(0,8))"
 New-Item -ItemType Directory -Force "$work\classes","$work\test","$work\dex" | Out-Null
-$version = '0.5.0'
+$version = '0.6.0'
 Invoke-CheckedProgram aapt2.exe @("compile","--dir","$src\res","-o","$work\res.zip")
 $manifest = (Get-Content "$src\AndroidManifest.xml" -Raw).Replace('<manifest ','<manifest package="fr.quadstellar.local" ')
 $manifest | Set-Content "$work\AndroidManifest.xml" -Encoding utf8NoBOM
-Invoke-CheckedProgram aapt2.exe @("link","-I",$android,"-o","$work\raw.apk","--manifest","$work\AndroidManifest.xml","-A","$src\assets","--min-sdk-version","26","--target-sdk-version","35","--version-code","5","--version-name",$version,"$work\res.zip")
+Invoke-CheckedProgram aapt2.exe @("link","-I",$android,"-o","$work\raw.apk","--manifest","$work\AndroidManifest.xml","-A","$src\assets","--min-sdk-version","26","--target-sdk-version","35","--version-code","6","--version-name",$version,"$work\res.zip")
 $files = @(Get-ChildItem "$src\java" -Recurse -Filter *.java | Select-Object -ExpandProperty FullName)
 Invoke-CheckedProgram javac.exe (@("--release","8","-encoding","UTF-8","-classpath",$android,"-d","$work\classes")+$files)
 $tests = @(Get-ChildItem "$PSScriptRoot\tests" -Filter *.java | Select-Object -ExpandProperty FullName)

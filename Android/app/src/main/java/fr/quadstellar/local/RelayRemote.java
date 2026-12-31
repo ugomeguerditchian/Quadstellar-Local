@@ -29,7 +29,7 @@ import java.util.concurrent.Executors;
 
 import static fr.quadstellar.local.Controls.*;
 
-/** Windows relay UI. One user-initiated exchange at a time, no background listener. */
+/** Desktop relay UI. One user-initiated exchange at a time, no background listener. */
 final class RelayRemote {
     private static final String IP="pc.ip", PIN="pc.sha256", TOKEN="pc.token", MAC="pc.mac", USE="pc.use";
     private enum Action {
@@ -127,7 +127,7 @@ final class RelayRemote {
         host.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(body.getWindowToken(),0);
         body.removeAllViews();
         scroll.scrollTo(0,0);
-        label(body,L.s("Windows relay", "Relais Windows"),23,INK,0);
+        label(body,L.s("Desktop relay", "Relais PC"),23,INK,0);
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setText(busy==null?L.s("Close", "Fermer"):L.s("Hide", "Masquer"));
         if(busy==Action.PAIR) dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else dialog.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -176,8 +176,8 @@ final class RelayRemote {
     }
 
     private void pairing() {
-        label(body,L.s("Your PC can keep animations running after you close this app. Keep the Windows relay running.",
-                "Le PC peut continuer les animations quand tu fermes l’application. Garde le relais ouvert sous Windows."),15,SUB,10);
+        label(body,L.s("Your PC can keep animations running after you close this app. Keep the desktop relay running.",
+                "Le PC peut continuer les animations quand tu fermes l’application. Garde le relais ouvert sur le PC."),15,SUB,10);
         String issue=prerequisite();
         if(issue!=null) {
             label(body,issue,15,WARN,16);
@@ -188,12 +188,12 @@ final class RelayRemote {
             else button(L.s("Check again", "Vérifier à nouveau"),false,this::render);
             return;
         }
-        label(body,L.s("Enter the address and code shown in the Windows relay.",
-                "Recopie l’adresse et le code affichés par le relais Windows."),15,INK,16);
+        label(body,L.s("Enter the address and code shown on your PC.",
+                "Recopie l’adresse et le code affichés sur le PC."),15,INK,16);
         EditText ip=field(L.s("PC IPv4 address", "Adresse IPv4 du PC"),"192.168.1.20",candidate,false);
         EditText code=field(L.s("PC code · 20 characters", "Code du PC · 20 caractères"),"ABCD 1234 E5F6 7890 ABCD","",true);
-        label(body,L.s("This shares the app’s local installation ID and the case’s addresses with your PC. Once you approve, the PC can control the LEDs. Your Wi-Fi password stays private.",
-                "La demande partage avec ce PC l’identifiant local de l’application et les adresses du boîtier. Après validation, il pourra piloter les LED. Le mot de passe Wi-Fi reste privé."),14,SUB,14);
+        label(body,L.s("Your PC receives the app’s local ID, the case’s addresses, firmware version and number of fan groups. Once you approve, the PC can control the case. Your Wi-Fi password stays private.",
+                "Le PC reçoit l’identifiant local de l’application, les adresses du boîtier, la version du micrologiciel et le nombre de groupes de ventilateurs. Après validation, il peut piloter le boîtier. Le mot de passe Wi-Fi reste privé."),14,SUB,14);
         button(L.s("Request pairing", "Demander l’association"),true,()->{
             String addr=ip.getText().toString().trim();
             String pin=RelayClient.normalizePin(code.getText().toString());
@@ -237,16 +237,16 @@ final class RelayRemote {
         label(info,pc?L.s("Your PC controls the lights", "Éclairage piloté par le PC"):L.s("Your phone controls the lights", "Éclairage piloté par le téléphone"),16,INK,0);
         label(info,"PC   "+stored(IP)+L.s("\nCase   ", "\nBoîtier   ")+stored(MAC),14,SUB,8);
         if(offerLocal && pc) {
-            label(body,L.s("Your PC hasn’t confirmed that playback stopped. Stop the animation in Windows to avoid conflicting commands.",
-                    "L’arrêt n’est pas confirmé. Le PC pourrait continuer à envoyer des couleurs. Coupe l’animation sous Windows pour éviter un conflit."),14,WARN,12);
+            label(body,L.s("Your PC hasn’t confirmed that playback stopped. Stop the animation on your PC to avoid conflicting commands.",
+                    "L’arrêt n’est pas confirmé. Le PC pourrait continuer à envoyer des couleurs. Coupe l’animation sur le PC pour éviter un conflit."),14,WARN,12);
             button(L.s("Switch to phone anyway", "Revenir au téléphone quand même"),false,()->local(false));
         }
         button(L.s("Check PC status", "Vérifier l’état du PC"),true,()->request(Action.STATUS));
         button(L.s("Stop PC animation", "Arrêter l’animation du PC"),false,()->request(Action.STOP));
-        button(pc?L.s("Switch to phone", "Revenir au téléphone"):L.s("Enable PC relay", "Activer le relais PC"),false,
+        button(pc?L.s("Switch to phone", "Revenir au téléphone"):L.s("Enable desktop relay", "Activer le relais PC"),false,
                 ()->request(pc?Action.LOCAL:Action.ENABLE));
-        label(body,pc?L.s("Switching back to your phone asks the PC to stop playback first. Your phone always controls the fans and vents.",
-                "Revenir au téléphone demande d’abord au PC d’arrêter son animation. Les ventilateurs et les volets restent sous le contrôle du téléphone.")
+        label(body,pc?L.s("Switching back to your phone asks the PC to stop playback first. You can still adjust fans and vents from your phone.",
+                "Revenir au téléphone demande d’abord au PC d’arrêter son animation. Tu peux toujours régler les ventilateurs et les volets depuis ton téléphone.")
                 :L.s("Enabling the relay checks the connection and keeps the current PC scene playing.",
                         "L’activation vérifie la connexion et conserve la scène actuelle du PC."),14,SUB,13);
         host.chooser(body,L.s("PC address", "Adresse du PC"),L.s("Edit", "Modifier"),()->{
@@ -254,8 +254,8 @@ final class RelayRemote {
         });
         host.rule(body);
         host.add(body,host.btn(L.s("Forget this PC", "Oublier ce PC"),WARN,BG,()->host.confirm(L.s("Forget this PC?", "Oublier ce PC ?"),
-                L.s("This removes pairing data from your phone. The relay may keep running. Stop playback and unpair the phone in the Windows app too.",
-                        "Les données d’association seront effacées sur ce téléphone. Le relais peut continuer à fonctionner. Arrête l’animation et dissocie aussi le téléphone dans l’application Windows."),
+                L.s("This removes pairing data from your phone. The relay may keep running. Stop playback and unpair the phone on your PC too.",
+                        "Les données d’association seront effacées sur ce téléphone. Le relais peut continuer à fonctionner. Arrête l’animation et dissocie aussi le téléphone dans l’application du PC."),
                 L.s("Forget", "Oublier"),this::forget)),4);
     }
 
@@ -263,8 +263,8 @@ final class RelayRemote {
         if(busy!=null || !alive()) return;
         host.prefs.edit().remove(PIN).remove(IP).remove(TOKEN).remove(MAC).remove(USE).apply();
         offerLocal=false; candidate=""; editing=false;
-        update(L.s("PC removed from this phone. Remember to unpair it in Windows too.",
-                "PC oublié sur ce téléphone. Dissocie-le aussi sous Windows."),false,true);
+        update(L.s("PC removed from this phone. Remember to unpair the phone on your PC too.",
+                "PC oublié sur ce téléphone. Dissocie aussi le téléphone sur le PC."),false,true);
     }
 
     private void local(boolean stopped) {
@@ -318,7 +318,8 @@ final class RelayRemote {
             data.put("v",1).put("op",action.op).put("token",token).put("lang", L.fr()?"fr":"en");
             if(pair) {
                 check=String.format(Locale.ROOT,"%06d",random.nextInt(1_000_000));
-                data.put("id",host.installation()).put("mac",mac).put("ip",current.ip).put("check",check);
+                data.put("id",host.installation()).put("mac",mac).put("ip",current.ip).put("check",check)
+                        .put("fans",current.fanCount).put("firmware",current.firmware);
             } else if(action==Action.APPLY) {
                 data.put("scene",scene);
                 if(current!=null && host.onCurrentWifi() && RelayClient.validIp(current.ip))
@@ -367,7 +368,7 @@ final class RelayRemote {
                                 break;
                             }
                             host.prefs.edit().putBoolean(USE,true).apply();
-                            update(L.s("Windows relay enabled.", "Relais Windows activé."),false,true); break;
+                            update(L.s("Desktop relay enabled.", "Relais PC activé."),false,true); break;
                         case LOCAL: local(true); break;
                         case STATUS:
                             update((playing?L.s("Animation playing.", "Animation en cours."):L.s("No animation playing.", "Aucune animation en cours."))+" "+reply,false,false);
@@ -378,16 +379,16 @@ final class RelayRemote {
             } catch(RelayClient.PinException mismatch) {
                 postFailure(action,pair?L.s("Incorrect code or expired certificate. Check the code on your PC.",
                         "Code incorrect ou certificat expiré. Vérifie le code du PC.")
-                        :L.s("Couldn’t verify the PC’s identity. Check the address and certificate in Windows.",
-                                "Identité du PC non vérifiée. Vérifie l’adresse et le certificat sous Windows."));
+                        :L.s("Couldn’t verify the PC’s identity. Check the address and certificate on your PC.",
+                                "Identité du PC non vérifiée. Vérifie l’adresse et le certificat sur le PC."));
             } catch(SocketTimeoutException timeout) {
-                postFailure(action,pair?L.s("Request timed out. Check pairing in Windows before trying again.",
-                        "Demande expirée. Vérifie l’association sous Windows avant de réessayer.")
+                postFailure(action,pair?L.s("Request timed out. Check pairing on your PC before trying again.",
+                        "Demande expirée. Vérifie l’association sur le PC avant de réessayer.")
                         :L.s("No response from your PC. Check its status before trying again.",
                                 "Pas de réponse du PC. Vérifie son état avant de réessayer."));
             } catch(IOException | RuntimeException unavailable) {
-                postFailure(action,L.s("PC unreachable or invalid response. Check the address and the Windows relay.",
-                        "PC inaccessible ou réponse invalide. Vérifie l’adresse et le relais Windows."));
+                postFailure(action,L.s("PC unreachable or invalid response. Check the address and the desktop relay.",
+                        "PC inaccessible ou réponse invalide. Vérifie l’adresse et le relais PC."));
             }
         });
     }
