@@ -1,14 +1,14 @@
-# Quadstellar Local for Android · 0.5.0
+# Quadstellar Local for Android · 0.6.0
 
-Control the original Quadstellar with four motorized vents over your local Wi-Fi network. Preview lighting in 3D, save profiles on your phone, adjust the fans and monitor the case temperature. The [Windows relay](../README.md#pairing) can keep Studio animations running with the phone switched off.
+Control the original Quadstellar with four motorized vents over your local Wi-Fi network. Preview lighting in 3D, save profiles on your phone, adjust the fans and monitor the case temperature. The [desktop relay](../README.md#pairing) can keep Studio animations running with the phone switched off.
 
 [Downloads](../README.md) · [First run](#first-run) · [Wi-Fi setup](docs/pair.md) · [Build instructions](#building-on-windows)
 
 ## Upgrading and choosing a language
 
-**Install the APK over your existing copy.** Versions 0.1.0 through 0.5.0 share the same test signing key. Uninstalling the app or clearing its data removes the installation ID used for pairing and all saved profiles. An upgrade leaves your controller’s Wi-Fi settings in place.
+**Install the APK over your existing copy.** Versions 0.1.0 through 0.6.0 share the same test signing key. Uninstalling the app or clearing its data removes the installation ID used for pairing and all saved profiles. An upgrade leaves your controller’s Wi-Fi settings in place.
 
-In **PC → Language**, select **System**, **English** or **Français**. The system option uses French when the device language is French and English otherwise. The Windows app has its own language selector in **Settings**. Your saved profile names stay as you entered them.
+In **PC → Language**, select **System**, **English** or **Français**. The system option uses French when the device language is French and English otherwise. The desktop app has its own language selector in **Settings**. Your saved profile names stay as you entered them.
 
 The **PC** menu also offers a manual GitHub update check and a switch for the daily check. You choose when to download and install an update. These updates affect only the app. Quadstellar Local has no firmware updater or controller reset command.
 
@@ -67,11 +67,11 @@ Preview all twelve scenes offline under **Lighting → Studio** and save favorit
 
 To turn one frame into a static profile, pause the preview and tap **Freeze colors**. In **By zone**, adjust the six colors and save or apply them.
 
-### Keep the animation running on Windows
+### Keep the animation running on Windows or Linux
 
-Open **PC → Pair my PC** and follow the [pairing guide](../README.md#pairing). Once paired, select **Apply via PC** to send the lighting settings. Windows generates the animation while the PC stays awake and the user is signed in. It can resume the last active Studio effect at sign-in. Use Android for **Fans**, **Vents** and **Monitor**.
+Open **PC → Pair my PC** and follow the [pairing guide](../README.md#pairing). Once paired, select **Apply via PC** to send the lighting settings. The desktop app generates the animation while the PC stays awake and the user is signed in. It can resume the last active Studio effect at startup. Fan controls, vent commands and readings are available on both the phone and computer.
 
-The Windows PC can connect to the router by Ethernet while the case stays on 2.4 GHz Wi-Fi. Both devices must be on the same private IPv4 subnet, the router must allow traffic between them and the controller must accept the association. The PC’s Ethernet port connects to the local network. It has no direct connection to the case’s Wi-Fi board. The [Windows relay](../Relay) reuses the phone’s installation ID after your confirmation.
+The PC can connect to the router by Ethernet while the case stays on 2.4 GHz Wi-Fi. Both devices must be on the same private IPv4 subnet, the router must allow traffic between them and the controller must accept the association. The PC’s Ethernet port connects to the local network. It has no direct connection to the case’s Wi-Fi board. The [desktop relay](../Relay) reuses the phone’s installation ID after your confirmation.
 
 ### Stream directly from Android
 
@@ -91,7 +91,7 @@ To check the controller version, tap **Connected** in the top right and read **F
 
 Tests on an Android 17 emulator covered multiple screen sizes, profile persistence after restart, missing Wi-Fi and the setup flow without credentials. A separate test build with an in-memory controller exercised commands, alerts, the graph and missing responses. The distributed APK contains no simulated controller.
 
-The JVM tests cover command encoding, transport, saved profiles, lighting previews, relay communication and English and French labels. Studio tests check all twelve animations, cycle lengths, frame timing, fixed colors and frame contents. The build script reports each suite’s result. The model tests cover 2,390 triangles, 480 camera views and 72 zone selections. Radio setup and Windows relay compatibility with physical controllers still need hardware testing. Use a trusted network.
+The JVM tests cover command encoding, transport, saved profiles, lighting previews, relay communication and English and French labels. Studio tests check all twelve animations, cycle lengths, frame timing, fixed colors and frame contents. The build script reports each suite’s result. The model tests cover 2,390 triangles, 480 camera views and 72 zone selections. Radio setup and desktop compatibility with physical controllers still need hardware testing. Use a trusted network.
 
 [Command reference](docs/protocol.md) · [Wi-Fi transport](docs/transport.md) · [Gamer Storm product page](https://www.gamerstorm.com/jp/product/CASES/2018-07/2238_8876.shtml)
 

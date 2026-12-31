@@ -1,6 +1,6 @@
 # First-time Wi-Fi setup
 
-The original controller uses ESPTouch v1. **If the case is already on your network, tap Find my case first.** This avoids sending Wi-Fi credentials again. Keep a working installation paired. To link a Windows PC to the phone, use the [Windows pairing guide](../../README.md#pairing).
+The original controller uses ESPTouch v1. **If the case is already on your network, tap Find my case first.** This avoids sending Wi-Fi credentials again. Keep a working installation paired. To link a PC to the phone, use the [desktop pairing guide](../../README.md#pairing).
 
 ## Before you begin
 

@@ -46,4 +46,4 @@ All offsets are zero-based.
 
 `QuadTransportTest` uses an in-memory transport and opens no sockets. It checks request layout, truncated and unrelated responses, deduplication, decoded measurements, partial responses, timeouts and unicast commands. The Android transport assumes a private or link-local IPv4 controller, one or two PWM fan groups and one to six lighting zones. These limits follow the v1.3 format and need confirmation on other hardware revisions.
 
-The [Windows relay](../../README.md#pairing) additionally requires six lighting zones and private IPv4 addresses on the same subnet.
+The [desktop relay](../../README.md#pairing) additionally requires six lighting zones and private IPv4 addresses on the same subnet.
