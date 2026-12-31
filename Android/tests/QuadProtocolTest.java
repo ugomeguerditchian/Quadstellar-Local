@@ -3,7 +3,7 @@ package fr.quadstellar.local;
 import java.util.Arrays;
 import java.util.Locale;
 
-/** Vecteurs fixes établis d'après les affectations d'octets de la V1.3. Aucun réseau. */
+/** Offline test vectors based on the byte layout in v1.3. */
 public final class QuadProtocolTest {
     private static final String ID = "00112233445566778899aabbccddeeff";
     private static final String MAC = "02ABCDEF0123";
@@ -15,7 +15,7 @@ public final class QuadProtocolTest {
         StringBuilder text = new StringBuilder();
         for (byte b : actual) text.append(String.format(Locale.ROOT, "%02x", b & 255));
         if (!hex.replace(" ", "").equalsIgnoreCase(text.toString())) {
-            throw new AssertionError("Attendu " + hex + ", reçu " + text);
+            throw new AssertionError("Expected " + hex + ", got " + text);
         }
         checks++;
     }
@@ -27,7 +27,7 @@ public final class QuadProtocolTest {
             checks++;
             return;
         }
-        throw new AssertionError("Entrée invalide acceptée");
+        throw new AssertionError("Accepted invalid input");
     }
 
     public static void main(String[] args) {
@@ -37,7 +37,7 @@ public final class QuadProtocolTest {
         expect("02 00 64 00 00 00 00 " + ID + " 00000000 02abcdef0123",
                 QuadProtocol.header(2, ID, MAC, 0x1000000000L));
         byte[] global = QuadProtocol.light(true, 1, 0xfff98307, 50, 25);
-        // 249, 131 et 7 à 50 % donnent 124, 65 et 3 par troncature.
+        // At 50% brightness, 249, 131 and 7 truncate to 124, 65 and 3.
         expect(HEAD + "0f 01 01 01 ff ff 2e 01 00 7c 41 03 32 64 19",
                 QuadProtocol.control(ID, MAC, TIME, global));
         expect("0f 01 00 00 ff ff 01 00 00 ff 00 00 64 64 32",
@@ -87,6 +87,6 @@ public final class QuadProtocolTest {
         reject(() -> QuadProtocol.fan(1, 4, 100));
         reject(() -> QuadProtocol.fan(0, 3, 101));
         reject(() -> QuadProtocol.fan(0, 3, -1));
-        System.out.println("QuadProtocol OK (" + checks + " contrôles hors ligne)");
+        System.out.println("QuadProtocol OK (" + checks + " offline checks)");
     }
 }

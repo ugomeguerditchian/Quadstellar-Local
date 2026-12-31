@@ -1,32 +1,49 @@
-# Transport Wi-Fi du Quadstellar d'origine
+# Wi-Fi transport for the original Quadstellar
 
-Cette réécriture s’appuie sur la lecture de la V1.3 Android, version 26 de `app.gamer.quadstellar`. Les échanges ont été simulés en mémoire. La compatibilité avec la carte électronique reste à vérifier.
+The Android transport implements the exchanges observed in v1.3 of `app.gamer.quadstellar`, version code 26. Tests simulate the exchanges in memory. Behavior may vary across controller board revisions.
 
-## Utilisation
+## Discover and query a case
 
-Le contrôleur doit déjà être connecté au réseau local. Le téléphone doit pouvoir communiquer avec lui sans isolation entre appareils. Utiliser uniquement le réseau où se trouve son propre boîtier. Conserver l’ancienne installation et son association pour les essais.
+The controller must already be on the local network. The phone needs a Wi-Fi connection that allows communication between devices. Use discovery only on the network where your own case is connected. Keep your existing installation and pairing while testing.
 
-Le programme crée un UUID aléatoire par installation et le conserve localement. Le contrôleur peut encore reconnaître uniquement l’ancienne application. La recherche d’origine emploie le message `wbind`, qui peut demander une association. Un bouton doit déclencher explicitement cet échange. La recherche ne configure pas les identifiants Wi-Fi et ne réinitialise pas le contrôleur. Si le boîtier ne répond pas, éviter de le réinitialiser tant que la procédure de remise en service n’a pas été vérifiée.
+The app generates a random UUID on first launch and stores it locally. A controller may still recognize only its original app. The original discovery request uses the `wbind` message, which can request a pairing. The user must explicitly start discovery. Discovery does not configure Wi-Fi credentials or reset the controller. If the case fails to respond, check the network and existing pairing before considering any reset. Make sure a recovery procedure is available first.
 
-Les appels sont synchrones et doivent s’exécuter hors du fil principal Android. Le constructeur peut recevoir `network::bindSocket` pour sélectionner le Wi-Fi. Chaque opération ferme sa propre socket.
+These methods are synchronous. Run them off Android’s main thread. The constructor accepts `network::bindSocket` to select the Wi-Fi network. Each operation closes its own socket.
 
-| Appel Java | Comportement |
-|---|---|
-| `discover()` | Une diffusion locale, trois secondes d’écoute et une réponse au maximum par adresse MAC. Une liste vide signifie qu’aucune réponse compatible n’est arrivée. |
-| `refresh(device)` | Deux demandes individuelles, pour les ventilateurs puis la température, avec un délai de réponse d’une seconde chacune. |
-| `send(device, command)` | Un seul envoi au boîtier choisi. Le succès de l’appel ne confirme pas l’exécution de la commande. |
+| Java method | Behavior |
+| --- | --- |
+| `discover()` | Sends one local broadcast, listens for three seconds and returns at most one result per MAC address. An empty list means no compatible response arrived. |
+| `refresh(device)` | Asks the selected device for fan speeds and then temperature. Each request has a one-second response timeout. |
+| `send(device, command)` | Sends one datagram to the selected case. Confirm the result on the case itself. |
 
-Les indicateurs `freshFans` et `freshTemperature` distinguent les données actuelles des dernières valeurs connues si une seule mesure répond. L’absence des deux réponses déclenche une `SocketTimeoutException`. La température et les vitesses sont les seules mesures renouvelées par `refresh`. L’état des volets et l’alimentation de l’éclairage restent ceux de la découverte.
+When only one response arrives, `freshFans` and `freshTemperature` distinguish current measurements from cached values. If neither response arrives, the method throws `SocketTimeoutException`. A refresh updates only temperature and fan speeds. Vent position and lighting power reflect the last discovery response.
 
-## Correspondances vérifiées dans la V1.3
+## Packet layout observed in v1.3
 
-Les positions sont numérotées à partir de zéro.
+All offsets are zero-based.
 
-* `ui/fragment/HomeFragment.scan`, `Prefix.SCAN_WIFI_DEVICE` et `utils/ByteUtils.append` forment une requête de découverte de 50 octets. L’identifiant de 16 octets occupe les positions 6 à 21, suivi de quatre zéros et de la valeur 74. L’adresse de diffusion est 255.255.255.255, port UDP 5876. Aucune énumération d’adresses IP.
-* `net/UdpClient.recvData` traite les réponses sur la socket d’émission. Le port 9432 distinct sert au signal de présence, qui n’est pas utilisé ici. La réponse de découverte de type 1 doit contenir l’identifiant de cette installation en position 7. Le boîtier est identifié par les six octets en position 27 et par l’IP source du datagramme.
-* La réponse de découverte contient la température aux positions 39 et 40, les volets en 41, le nombre de groupes PWM en 42, les vitesses aux positions 46 et 51, l’éclairage en 53 et le nombre de zones en 55. La vitesse est donnée en tours par minute sur deux octets de poids fort en premier. La température est donnée en degrés et dixièmes.
-* `newdevices/activity/ControlerActicity.startTask` utilise une requête de type 12 de 50 octets avec la valeur 74 en position 33. La position 37 sélectionne les ventilateurs (2) ou la température (3). La réponse est limitée à l’adresse IP et à la MAC du boîtier choisi. Son sélecteur est en position 34, ses vitesses en 39 et 44 ou sa température en 35 et 36.
+### Discovery
 
-## Vérification hors réseau
+`ui/fragment/HomeFragment.scan`, `Prefix.SCAN_WIFI_DEVICE` and `utils/ByteUtils.append` build a 50-byte discovery request. The 16-byte installation ID occupies offsets 6–21, followed by four zeros and the value 74. One broadcast goes to `255.255.255.255` on UDP port 5876. The app does not enumerate IP addresses.
 
-`QuadTransportTest` utilise un transport factice, sans ouvrir de socket. Il vérifie la forme des requêtes, les réponses tronquées ou étrangères, la déduplication, les valeurs décodées, les réponses partielles, l’expiration et l’envoi individuel. Il suppose un contrôleur IPv4 privé ou de liaison locale, un ou deux groupes PWM et une à six zones lumineuses. Ces limites découlent du format de la V1.3 et restent à confirmer pour d’autres révisions matérielles.
+`net/UdpClient.recvData` processes replies on the sending socket. The original presence signal uses a separate port, 9432, which this app leaves unused. Type 1 discovery responses must match the installation ID at offset 7. The six bytes at offset 27 and the source IP of the datagram identify the case.
+
+| Response offsets | Value |
+| --- | --- |
+| 34–36 | [Firmware version](firmware.md) |
+| 39–40 | Temperature in degrees and tenths |
+| 41 | Vent position |
+| 42 | Number of PWM fan groups |
+| 46–47 and 51–52 | Fan speeds in RPM, most significant byte first |
+| 53 | Lighting power |
+| 55 | Number of lighting zones |
+
+### Measurements
+
+`newdevices/activity/ControlerActicity.startTask` sends a 50-byte type 12 request with the value 74 at offset 33. At offset 37, a value of 2 requests fan speeds and 3 requests temperature. Responses must match the selected case’s IP and MAC addresses. The response selector is at offset 34. Fan speeds start at offsets 39 and 44, while temperature occupies offsets 35–36.
+
+## Offline verification
+
+`QuadTransportTest` uses an in-memory transport and opens no sockets. It checks request layout, truncated and unrelated responses, deduplication, decoded measurements, partial responses, timeouts and unicast commands. The Android transport assumes a private or link-local IPv4 controller, one or two PWM fan groups and one to six lighting zones. These limits follow the v1.3 format and need confirmation on other hardware revisions.
+
+The [Windows relay](../../README.md#pairing) additionally requires six lighting zones and private IPv4 addresses on the same subnet.

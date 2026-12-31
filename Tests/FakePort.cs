@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Quadstellar;
 
-/// <summary>Boîtier factice pour les tests d'intégration. Aucune socket ni journal.</summary>
+/// <summary>In-memory case controller for integration tests. No sockets or logging.</summary>
 internal sealed class FakePort : Controller.IPort
 {
     public static volatile bool Fail;

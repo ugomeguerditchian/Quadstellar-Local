@@ -16,9 +16,8 @@ import java.text.DecimalFormatSymbols;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
-/** Historique sur le fil UI. Après modification de la liste, appeler invalidate(). */
+/** UI-thread history. Call invalidate() after changing the sample list. */
 final class TemperatureGraph extends View {
     static final class Point {
         final long timeMs;
@@ -37,11 +36,11 @@ final class TemperatureGraph extends View {
     private final List<Point> samples;
     private final float dp;
     private final DecimalFormat degrees = new DecimalFormat("0.0 '°C'",
-            DecimalFormatSymbols.getInstance(Locale.FRANCE));
-    private final SimpleDateFormat clock = new SimpleDateFormat("HH:mm:ss", Locale.FRANCE);
-    private final SimpleDateFormat dated = new SimpleDateFormat("dd/MM HH:mm", Locale.FRANCE);
-    private final SimpleDateFormat day = new SimpleDateFormat("yyyyMMdd", Locale.FRANCE);
-    private String summary = "Aucune mesure de température";
+            DecimalFormatSymbols.getInstance(L.locale()));
+    private final SimpleDateFormat clock = new SimpleDateFormat("HH:mm:ss", L.locale());
+    private final SimpleDateFormat dated = new SimpleDateFormat(L.s("MMM d HH:mm", "dd/MM HH:mm"), L.locale());
+    private final SimpleDateFormat day = new SimpleDateFormat("yyyyMMdd", L.locale());
+    private String summary = L.s("No temperature readings", "Aucune mesure de température");
     private Shader shading;
 
     public TemperatureGraph(Context context, List<TemperatureGraph.Point> samples) {
@@ -102,14 +101,14 @@ final class TemperatureGraph extends View {
             count++;
         }
         if (count == 0) {
-            summary = "Aucune mesure de température";
+            summary = L.s("No temperature readings", "Aucune mesure de température");
             font(14, 18, false);
             label(canvas, summary, w / 2, h / 2, Paint.Align.CENTER, TEXT, w - 12 * dp);
             return;
         }
         if (count == 1) {
             String value = degrees.format(last.temperatureC);
-            String when = "Première mesure à " + clock.format(new Date(last.timeMs));
+            String when = L.s("First reading at ", "Première mesure à ") + clock.format(new Date(last.timeMs));
             summary = when + ", " + value;
             font(24, 30, true);
             label(canvas, value, w / 2, h / 2 - 12 * dp, Paint.Align.CENTER, MINT, w);
@@ -122,13 +121,14 @@ final class TemperatureGraph extends View {
         SimpleDateFormat pattern = day.format(from).equals(day.format(to)) ? clock : dated;
         String start = pattern.format(from), end = pattern.format(to);
         String min = degrees.format(low), max = degrees.format(high);
-        summary = count + " mesures de " + start + " à " + end + ". Minimum " + min
-                + ", maximum " + max + ", dernière température " + degrees.format(last.temperatureC);
+        summary = count + L.s(" readings from ", " mesures de ") + start + L.s(" to ", " à ") + end
+                + ". Minimum " + min + ", maximum " + max
+                + L.s(", latest temperature ", ", dernière température ") + degrees.format(last.temperatureC);
         font(13, 17, true);
         label(canvas, "Min  " + min, 0, 11 * dp, Paint.Align.LEFT, TEXT, w * .48f);
         label(canvas, "Max  " + max, w, 11 * dp, Paint.Align.RIGHT, TEXT, w * .48f);
 
-        // Échelle entière d'au moins deux degrés, pour ne pas amplifier un écart de 0,1 °C.
+        // Use whole degrees with a range of at least two degrees so 0.1 °C changes stay small.
         int bottomC = (int)Math.floor(low), topC = (int)Math.ceil(high);
         if (topC - bottomC < 2) {
             bottomC = (int)Math.round((low + high) / 2) - 1;
@@ -147,7 +147,7 @@ final class TemperatureGraph extends View {
             canvas.drawLine(left, y, right, y, paint);
         }
 
-        // Positions proportionnelles aux horodatages, y compris si une lecture a été retardée.
+        // Keep the time axis proportional even when a reading arrives late.
         curve.rewind();
         long duration = last.timeMs - first.timeMs;
         boolean started = false;

@@ -1,27 +1,27 @@
-# Micrologiciel du Quadstellar à volets motorisés
+# Controller firmware
 
-La [fiche Gamer Storm](https://www.gamerstorm.com/fr/product/CASES/2017-12/1632_7473.shtml) identifie le boîtier d’origine par la référence DP-EATX-QUADSTLR. L’appellation commerciale seule ne permet pas de confirmer la révision de la carte.
+The [Gamer Storm product page](https://www.gamerstorm.com/fr/product/CASES/2017-12/1632_7473.shtml) lists the original Quadstellar with motorized vents as **DP-EATX-QUADSTLR**. The product name alone cannot identify the controller board revision. Ask the manufacturer to confirm it before considering an update.
 
-## Lecture de la version
+## Read the version
 
-Lorsque le contrôleur répond, toucher **Connecté** en haut à droite et lire la ligne **Micrologiciel**. Quadstellar Local affiche les trois octets de version renvoyés lors de la découverte, séparés par des points. La lecture utilise la réponse déjà reçue. Aucune commande de mise à jour n’est envoyée. La valeur n’a pas encore été comparée à celle d’un boîtier réel.
+Once the case responds, tap **Connected** at the top right of the Android app and look for **Firmware**. The app reads three bytes from the discovery response and displays them as a dotted version number. This uses the response already in memory and sends no firmware command. The displayed value still needs comparison with a known physical controller.
 
-## Ce que montre l’APK V1.3
+## What the original app tells us
 
-Dans le paquet Android `app.gamer.quadstellar` version 26, les fichiers suivants permettent de vérifier les observations.
+These observations come from Android package `app.gamer.quadstellar` v1.3, version code 26.
 
-- `net/UdpClient.java` lit la version du contrôleur aux positions 34 à 36 en comptant à partir de zéro.
-- `Config.java` distingue la mise à jour de l’application Android de la constante `VERSION_URL_7`, qui pointe sur `www.lingansmart.cn/ESP/FAN/version.txt`.
-- `ui/fragment/HomeFragment.java`, dans `getUpDataUrl`, prévoit de récupérer un numéro de version puis de le transmettre au contrôleur. Ce fichier texte ne contient pas le programme de la carte. Le menu principal de la V1.3 propose la mise à jour de l’application. Je n’ai pas identifié de parcours utilisable pour mettre à jour le boîtier.
+- `net/UdpClient.java` reads the controller version at zero-based offsets 34–36.
+- `Config.java` defines a separate endpoint for Android app updates. The constant `VERSION_URL_7` points to `www.lingansmart.cn/ESP/FAN/version.txt`.
+- In `ui/fragment/HomeFragment.java`, `getUpDataUrl` expects to fetch a version number and forward it to the controller. A version number alone cannot supply the board's firmware image. The v1.3 main menu offers an Android app update. The investigation found no usable controller update procedure.
 
-Je n’ai trouvé aucune image de micrologiciel identifiable pour cette carte dans l’APK, sur la fiche du produit ou au [centre de téléchargement DeepCool](https://fr.deepcool.com/downloadpage/). L’ancien serveur de version n’a pas répondu lors de la recherche et la [requête d’archive](https://archive.org/wayback/available?url=www.lingansmart.cn%2FESP%2FFAN%2Fversion.txt) n’a renvoyé aucune capture. Ces observations ne permettent de confirmer ni la disponibilité d’une mise à jour à distance pour cette carte ni le dernier numéro de version.
+The original APK, the product page and [DeepCool’s download center](https://fr.deepcool.com/downloadpage/) yielded no identifiable firmware image for this board. At the time of the investigation, the old version server did not respond and an [archive query](https://archive.org/wayback/available?url=www.lingansmart.cn%2FESP%2FFAN%2Fversion.txt) returned no snapshot. The latest official firmware version and the availability of remote updates remain unknown.
 
-## Demande à transmettre au [support DeepCool](https://fr.deepcool.com/support/customersupport/index.shtml)
+## Ask [DeepCool support](https://fr.deepcool.com/support/customersupport/index.shtml)
 
-> Bonjour,
+> Hello,
 >
-> Je possède le Quadstellar d’origine DP-EATX-QUADSTLR, avec volets motorisés et contrôleur Wi-Fi 2,4 GHz. La version annoncée par mon contrôleur est [à compléter si disponible].
+> I own an original Quadstellar DP-EATX-QUADSTLR with motorized vents and a 2.4 GHz Wi-Fi controller. My controller reports firmware version [enter version if available].
 >
-> Quelle est la dernière version officielle du micrologiciel pour mon contrôleur et comment identifier la révision de ma carte ? Si une mise à jour existe, pourriez-vous me fournir le fichier officiel ou l’outil prévu pour ce modèle, la procédure de mise à jour et les consignes de récupération en cas d’interruption ?
+> How can I identify the board revision and find the latest official firmware for it? If an update is available, could you share the official file or tool for this model, the update instructions and the steps to recover from an interrupted update?
 >
-> Merci pour votre aide.
+> Thank you.

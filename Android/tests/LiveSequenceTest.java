@@ -3,7 +3,7 @@ package fr.quadstellar.local;
 public final class LiveSequenceTest {
     private static int n;
     private static void check(boolean test) {
-        if(!test) throw new AssertionError("Direct "+n);
+        if(!test) throw new AssertionError("Live sequence "+n);
         n++;
     }
     public static void main(String[] args) {

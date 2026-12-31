@@ -26,7 +26,7 @@ import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
-/** Un seul échange, sans DNS ni redirection. L'identité du PC est son certificat. */
+/** One exchange, no DNS or redirects. The certificate identifies the PC. */
 final class RelayClient {
     private static final int PORT = 45876, LIMIT = 4096;
     private RelayClient() {}
@@ -41,7 +41,7 @@ final class RelayClient {
     }
 
     static final class PinException extends IOException {
-        PinException() { super("Le certificat du PC ne correspond pas au code attendu ou a expiré."); }
+        PinException() { super("PC certificate expired or does not match the expected code."); }
     }
 
     static String normalizePin(String input) {
@@ -111,7 +111,7 @@ final class RelayClient {
                 verified = fingerprint;
             } catch (GeneralSecurityException | RuntimeException failure) {
                 rejected = true;
-                throw new CertificateException("Identité du PC non vérifiée.");
+                throw new CertificateException("PC identity not verified.");
             }
         }
 
@@ -124,14 +124,14 @@ final class RelayClient {
     static Result exchange(Network network, String ip, String pin, JSONObject request, int timeoutMs)
             throws IOException {
         byte[] destination = address(ip);
-        if (destination == null) throw new IOException("Adresse IPv4 privée requise.");
-        if (timeoutMs < 1 || timeoutMs > 65000) throw new IOException("Délai invalide.");
+        if (destination == null) throw new IOException("Private IPv4 address required.");
+        if (timeoutMs < 1 || timeoutMs > 65000) throw new IOException("Invalid timeout.");
         PinnedTrust trust = new PinnedTrust(pin);
         String json = request == null ? null : request.toString();
         if (json == null || json.indexOf('\n') >= 0 || json.indexOf('\r') >= 0)
-            throw new IOException("Message invalide.");
+            throw new IOException("Invalid message.");
         byte[] message = (json + "\n").getBytes(StandardCharsets.UTF_8);
-        if (message.length > LIMIT + 1) throw new IOException("Message trop long.");
+        if (message.length > LIMIT + 1) throw new IOException("Message too long.");
 
         // A fresh context requires certificate validation for each connection.
         SSLContext context;
@@ -139,7 +139,7 @@ final class RelayClient {
             context = SSLContext.getInstance("TLS");
             context.init(null, new TrustManager[]{trust}, null);
         } catch (GeneralSecurityException failure) {
-            throw new IOException("TLS indisponible.");
+            throw new IOException("TLS unavailable.");
         }
         try (Socket tcp = new Socket(Proxy.NO_PROXY)) {
             if (network != null) network.bindSocket(tcp);
@@ -149,7 +149,7 @@ final class RelayClient {
                 ArrayList<String> versions = new ArrayList<>();
                 for (String p : tls.getSupportedProtocols())
                     if ("TLSv1.2".equals(p) || "TLSv1.3".equals(p)) versions.add(p);
-                if (versions.isEmpty()) throw new IOException("TLS 1.2 ou 1.3 requis.");
+                if (versions.isEmpty()) throw new IOException("TLS 1.2 or 1.3 required.");
                 tls.setEnabledProtocols(versions.toArray(new String[0]));
                 tls.setSoTimeout(4000);
                 try {
@@ -167,10 +167,10 @@ final class RelayClient {
                     JSONTokener parser = new JSONTokener(response);
                     Object object = parser.nextValue();
                     if (!(object instanceof JSONObject) || parser.nextClean() != 0)
-                        throw new JSONException("Réponse invalide.");
+                        throw new JSONException("Invalid response.");
                     return new Result(fingerprint, (JSONObject) object);
                 } catch (JSONException failure) {
-                    throw new IOException("Réponse du PC invalide.");
+                    throw new IOException("Invalid response from the PC.");
                 }
             }
         }
@@ -186,14 +186,14 @@ final class RelayClient {
             if (left <= 0) throw new SocketTimeoutException();
             socket.setSoTimeout((int) ((left + 999_999L) / 1_000_000L));
             int count = input.read(data, used, data.length - used);
-            if (count < 0) throw new EOFException("Réponse incomplète.");
+            if (count < 0) throw new EOFException("Incomplete response.");
             for (int i = used; i < used + count; i++) {
-                if (data[i] == 0) throw new IOException("Réponse invalide.");
+                if (data[i] == 0) throw new IOException("Invalid response.");
                 if (data[i] == '\n') return StandardCharsets.UTF_8.newDecoder()
                         .decode(ByteBuffer.wrap(data, 0, i)).toString();
             }
             used += count;
         }
-        throw new IOException("Réponse du PC trop longue.");
+        throw new IOException("PC response too long.");
     }
 }

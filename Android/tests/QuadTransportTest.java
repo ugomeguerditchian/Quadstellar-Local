@@ -10,7 +10,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Queue;
 
-/** Simulation en mémoire. Aucun accès au réseau, pas même à l'interface locale. */
+/** In-memory simulation. No network access, including loopback. */
 public final class QuadTransportTest {
     private static final String ID = "0123456789abcdef0123456789abcdef";
     private static final String MAC = "02C0FFEE0102";
@@ -77,7 +77,7 @@ public final class QuadTransportTest {
 
     private static void check(boolean test) {
         assertions++;
-        if (!test) throw new AssertionError("Vérification " + assertions);
+        if (!test) throw new AssertionError("Failed check " + assertions);
     }
 
     public static void main(String[] args) throws IOException {
@@ -141,7 +141,7 @@ public final class QuadTransportTest {
         check(partial.intakeRpm == 1200 && partial.exhaustRpm == 1600 && socket.closed == 3);
         try {
             transport.refresh(d);
-            throw new AssertionError("Aucune mesure reçue");
+            throw new AssertionError("Expected a timeout with no readings");
         } catch (SocketTimeoutException expected) { check(socket.closed == 4); }
         byte[] command = QuadProtocol.control(ID, MAC, 1000, QuadProtocol.light(true, 0, 0x112233, 80, 50));
         int before = socket.sent.size();
@@ -154,14 +154,14 @@ public final class QuadTransportTest {
             bad[index] = (byte)-1;
             try {
                 transport.send(d, bad);
-                throw new AssertionError("Commande invalide");
+                throw new AssertionError("Accepted an invalid command");
             } catch (IllegalArgumentException expected) { check(socket.sent.size() == before + 1); }
         }
         try {
             new QuadTransport("1123456789abcdef0123456789abcdef", () -> socket).refresh(d);
-            throw new AssertionError("Autre installation");
+            throw new AssertionError("Accepted a device from a different installation");
         } catch (IllegalArgumentException expected) { check(socket.sent.size() == before + 1); }
         check(transport.discover().isEmpty() && socket.closed == 6);
-        System.out.println("QuadTransport OK, " + assertions + " vérifications hors réseau");
+        System.out.println("QuadTransport OK, " + assertions + " offline checks");
     }
 }

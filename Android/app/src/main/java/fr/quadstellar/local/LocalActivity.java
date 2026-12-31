@@ -12,7 +12,7 @@ import java.util.UUID;
 import java.util.concurrent.*;
 import java.io.IOException;
 
-/** Toutes les opérations passent par la même file, liée au Wi-Fi choisi par Android. */
+/** All operations use one queue bound to the Wi-Fi network selected by Android. */
 abstract class LocalActivity extends Controls {
     private static final int PAIR=14;
     private final ExecutorService io=Executors.newSingleThreadExecutor();
@@ -58,12 +58,12 @@ abstract class LocalActivity extends Controls {
     }
 
     private void choose(QuadTransport.Device target, Network wifi, QuadTransport session) {
-        if(!wifi.equals(activeWifi())) { say("Le réseau a changé. Relance la recherche."); return; }
+        if(!wifi.equals(activeWifi())) { say(L.s("The network changed. Search again.", "Le réseau a changé. Relance la recherche.")); return; }
         generation++;
         network=wifi;
         link=session;
         history.clear();
-        lastEvent="Boîtier trouvé sur le Wi-Fi.";
+        lastEvent=L.s("Case found on Wi-Fi.", "Boîtier trouvé sur le Wi-Fi.");
         accept(target);
         redraw();
         schedule(10000);
@@ -93,8 +93,9 @@ abstract class LocalActivity extends Controls {
 
     void refresh(boolean user) {
         if(device==null || !foreground) return;
-        if(!network.equals(activeWifi())) { drop("Wi-Fi modifié. Reconnecte le boîtier."); return; }
-        if(busy) { if(user) say("Lecture en cours…"); return; }
+        if(!network.equals(activeWifi())) { drop(L.s("The Wi-Fi network changed. Reconnect your case.",
+                "Wi-Fi modifié. Reconnecte le boîtier.")); return; }
+        if(busy) { if(user) say(L.s("Reading sensors…", "Lecture en cours…")); return; }
         busy=true;
         int ticket=generation;
         QuadTransport.Device target=device; QuadTransport session=link;
@@ -104,7 +105,7 @@ abstract class LocalActivity extends Controls {
                 ui.post(()->{
                     if(ticket!=generation || isFinishing() || isDestroyed()) return;
                     busy=false;
-                    if(stale || user) lastEvent="Mesures actualisées.";
+                    if(stale || user) lastEvent=L.s("Readings updated.", "Mesures actualisées.");
                     accept(now);
                     schedule(10000);
                 });
@@ -114,7 +115,8 @@ abstract class LocalActivity extends Controls {
                     busy=false; stale=true;
                     boolean wasLive=live!=null;
                     cancelDirect();
-                    lastEvent="Pas de réponse. Vérifie le Wi-Fi du boîtier.";
+                    lastEvent=L.s("No response. Check the case’s Wi-Fi connection.",
+                            "Pas de réponse. Vérifie le Wi-Fi du boîtier.");
                     if(wasLive) redraw(); else status();
                     schedule(10000);
                 });
@@ -126,11 +128,14 @@ abstract class LocalActivity extends Controls {
 
     void startDirect(LightProfiles.Scene scene, double phase) {
         if(live!=null || device==null || !foreground) return;
-        if(!network.equals(activeWifi())) { drop("Wi-Fi modifié. Reconnecte le boîtier."); return; }
-        if(busy) { say("Lecture en cours. Réessaie dans un instant."); return; }
+        if(!network.equals(activeWifi())) { drop(L.s("The Wi-Fi network changed. Reconnect your case.",
+                "Wi-Fi modifié. Reconnecte le boîtier.")); return; }
+        if(busy) { say(L.s("Reading sensors. Try again in a moment.",
+                "Lecture en cours. Réessaie dans un instant.")); return; }
         long now=SystemClock.elapsedRealtime();
-        if(stale || now-checkedAt>30000) { refresh(true); say("Actualise les mesures, puis relance le direct."); return; }
-        if(device.lightCount!=6) { alert("Direct indisponible","Ce mode nécessite six zones d’éclairage."); return; }
+        if(stale || now-checkedAt>30000) { refresh(true); say(L.s("Refresh the readings, then start live mode again.",
+                "Actualise les mesures, puis relance le direct.")); return; }
+        if(device.lightCount!=6) { alert(L.s("Live mode unavailable", "Direct indisponible"),L.s("This mode requires six lighting zones.", "Ce mode nécessite six zones d’éclairage.")); return; }
         live=new LiveSequence(scene,phase,now);
         lastEvent="";
         redraw();
@@ -149,15 +154,17 @@ abstract class LocalActivity extends Controls {
         redraw();
     }
 
-    // Une seule trame en vol. Le relevé de température reste prioritaire.
-    // Les phases manquées sont sautées. Aucun rattrapage en rafale.
+    // Only one frame can be in flight. Temperature readings have priority.
+    // Skip missed phases to avoid sending bursts of frames.
     private void pump(boolean first) {
         final LiveSequence run=live;
         if(run==null || !foreground || device==null) return;
-        if(!network.equals(activeWifi())) { drop("Direct arrêté. Le réseau Wi-Fi a changé."); return; }
+        if(!network.equals(activeWifi())) { drop(L.s("Live mode stopped. The Wi-Fi network changed.",
+                "Direct arrêté. Le réseau Wi-Fi a changé.")); return; }
         long now=SystemClock.elapsedRealtime();
         if(stale || now-checkedAt>30000) {
-            stopDirect("Direct arrêté. Vérifie la connexion au boîtier.");
+            stopDirect(L.s("Live mode stopped. Check the connection to your case.",
+                    "Direct arrêté. Vérifie la connexion au boîtier."));
             refresh(false);
             return;
         }
@@ -189,7 +196,8 @@ abstract class LocalActivity extends Controls {
             } catch(IOException | RuntimeException e) {
                 ui.post(()->{
                     if(live!=run) return;
-                    stopDirect("Direct interrompu. Vérifie le Wi-Fi.");
+                    stopDirect(L.s("Live mode interrupted. Check your Wi-Fi connection.",
+                            "Direct interrompu. Vérifie le Wi-Fi."));
                     refresh(false);
                 });
             }
@@ -197,23 +205,27 @@ abstract class LocalActivity extends Controls {
     }
 
     void connection() {
-        if(busy) { say("Échange Wi-Fi en cours…"); return; }
+        if(busy) { say(L.s("Communicating over Wi-Fi…", "Échange Wi-Fi en cours…")); return; }
         LinearLayout l=stack(); pad(l,22,10);
         if(device!=null) {
-            add(l,text("Adresse IP   "+device.ip+"\nContrôleur   "+device.mac+"\nMicrologiciel   "+device.firmware,15,INK,true),0);
-            add(l,btn("Actualiser les mesures",BG,MINT,()->{}),14).setTag("refresh");
-            add(l,btn("Déconnecter l’application",INK,LINE,()->{}),8).setTag("leave");
-            add(l,text("Cette action ferme la session locale et conserve l’association.",14,SUB,false),12);
+            add(l,text(L.s("IP address   ", "Adresse IP   ")+device.ip+L.s("\nController   ", "\nContrôleur   ")+device.mac+L.s("\nFirmware   ", "\nMicrologiciel   ")+device.firmware,15,INK,true),0);
+            add(l,btn(L.s("Refresh readings", "Actualiser les mesures"),BG,MINT,()->{}),14).setTag("refresh");
+            add(l,btn(L.s("Disconnect app", "Déconnecter l’application"),INK,LINE,()->{}),8).setTag("leave");
+            add(l,text(L.s("This ends the local session and keeps your pairing.",
+                    "Cette action ferme la session locale et conserve l’association."),14,SUB,false),12);
         } else {
-            add(l,text("Sur le même réseau Wi-Fi, commence par rechercher ton Quadstellar. La recherche peut associer un boîtier disponible à ce téléphone.",15,INK,false),2);
-            add(l,text("L’ancien contrôleur accepte une seule association. Garde l’application d’origine et évite de réinitialiser le boîtier pour ce test.",14,WARN,false),14);
-            add(l,btn("Rechercher le boîtier",BG,MINT,()->{}),18).setTag("search");
-            add(l,btn("Configurer le Wi-Fi",INK,LINE,()->{}),8).setTag("pair");
-            add(l,text("Configuration initiale uniquement sur un réseau 2,4 GHz.",13,SUB,false),12);
+            add(l,text(L.s("Connect to the same Wi-Fi network as your Quadstellar, then find your case. The search can pair an available case with this phone.",
+                    "Sur le même réseau Wi-Fi, commence par rechercher ton Quadstellar. La recherche peut associer un boîtier disponible à ce téléphone."),15,INK,false),2);
+            add(l,text(L.s("The original controller supports a single pairing. Keep the original app installed and avoid resetting your case during this test.",
+                    "L’ancien contrôleur accepte une seule association. Garde l’application d’origine et évite de réinitialiser le boîtier pour ce test."),14,WARN,false),14);
+            add(l,btn(L.s("Find my case", "Rechercher le boîtier"),BG,MINT,()->{}),18).setTag("search");
+            add(l,btn(L.s("Set up Wi-Fi", "Configurer le Wi-Fi"),INK,LINE,()->{}),8).setTag("pair");
+            add(l,text(L.s("Initial setup requires a 2.4 GHz network.",
+                    "Configuration initiale uniquement sur un réseau 2,4 GHz."),13,SUB,false),12);
         }
         ScrollView scroll=new ScrollView(this); scroll.addView(l);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(device==null?"Connexion locale":"Mon Quadstellar")
-                .setView(scroll).setNegativeButton("Fermer",null).create();
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(device==null?L.s("Local connection", "Connexion locale"):L.s("My Quadstellar", "Mon Quadstellar"))
+                .setView(scroll).setNegativeButton(L.s("Close", "Fermer"),null).create();
         for(int i=0;i<l.getChildCount();i++) {
             View v=l.getChildAt(i);
             if(v.getTag()==null) continue;
@@ -222,7 +234,7 @@ abstract class LocalActivity extends Controls {
                 switch(clicked.getTag().toString()) {
                     case "search": discover(); break;
                     case "pair": startActivityForResult(new Intent(this,PairActivity.class),PAIR); break;
-                    case "leave": drop("Session fermée."); break;
+                    case "leave": drop(L.s("Session closed.", "Session fermée.")); break;
                     case "refresh": refresh(true); break;
                 }
             });
@@ -234,13 +246,14 @@ abstract class LocalActivity extends Controls {
         if(busy || !foreground) return;
         final Network wifi=activeWifi();
         if(wifi==null) {
-            alert("Wi-Fi indisponible","Connecte ton téléphone au même Wi-Fi que le boîtier. La recherche utilise une connexion Wi-Fi directe, sans VPN ni données mobiles.");
+            alert(L.s("Wi-Fi unavailable", "Wi-Fi indisponible"),L.s("Connect your phone to the same Wi-Fi network as the case. Discovery requires a direct Wi-Fi connection with no VPN or mobile data.",
+                    "Connecte ton téléphone au même Wi-Fi que le boîtier. La recherche utilise une connexion Wi-Fi directe, sans VPN ni données mobiles."));
             return;
         }
         final QuadTransport client=new QuadTransport(id,wifi::bindSocket);
         busy=true;
         final int ticket=++generation;
-        lastEvent="Recherche en cours sur le réseau Wi-Fi…"; status();
+        lastEvent=L.s("Searching the Wi-Fi network…", "Recherche en cours sur le réseau Wi-Fi…"); status();
         io.execute(()->{
             try {
                 List<QuadTransport.Device> list=client.discover();
@@ -250,18 +263,20 @@ abstract class LocalActivity extends Controls {
                     lastEvent=""; status();
                     if(!foreground) return;
                     if(list.isEmpty()) {
-                        alert("Aucun boîtier trouvé","Vérifie que le contrôleur est alimenté et connecté au réseau 2,4 GHz, sans isolation entre appareils. S’il est déjà associé à l’ancienne appli, il peut ignorer cette recherche. Évite de le réinitialiser pour ce test.");
+                        alert(L.s("No case found", "Aucun boîtier trouvé"),L.s("Check that the controller has power, is connected to 2.4 GHz Wi-Fi and can reach other devices. If paired with the old app, it may ignore the search. Avoid resetting it for this test.",
+                                "Vérifie que le contrôleur est alimenté et connecté au réseau 2,4 GHz, sans isolation entre appareils. S’il est déjà associé à l’ancienne appli, il peut ignorer cette recherche. Évite de le réinitialiser pour ce test."));
                     } else if(list.size()==1) choose(list.get(0),wifi,client);
                     else {
                         String[] labels=new String[list.size()];
                         for(int i=0;i<labels.length;i++) labels[i]=list.get(i).ip+"  ·  "+list.get(i).mac;
-                        new AlertDialog.Builder(this).setTitle("Choisir un boîtier").setItems(labels,(d,w)->choose(list.get(w),wifi,client)).show();
+                        new AlertDialog.Builder(this).setTitle(L.s("Choose a case", "Choisir un boîtier")).setItems(labels,(d,w)->choose(list.get(w),wifi,client)).show();
                     }
                 });
             } catch(IOException|RuntimeException e) {
                 ui.post(()->{
                     if(ticket!=generation || isFinishing() || isDestroyed()) return;
-                    busy=false; lastEvent="Recherche impossible. Vérifie le réseau local."; status();
+                    busy=false; lastEvent=L.s("Search failed. Check your local network.",
+                            "Recherche impossible. Vérifie le réseau local."); status();
                 });
             }
         });
@@ -269,10 +284,12 @@ abstract class LocalActivity extends Controls {
 
     void send(byte[]... payloads) {
         if(device==null) { connection(); return; }
-        if(!foreground || busy) { say("Échange en cours. Réessaie dans un instant."); return; }
-        if(!network.equals(activeWifi())) { drop("Le Wi-Fi a changé. Relance la recherche."); return; }
+        if(!foreground || busy) { say(L.s("Communication in progress. Try again shortly.",
+                "Échange en cours. Réessaie dans un instant.")); return; }
+        if(!network.equals(activeWifi())) { drop(L.s("The Wi-Fi network changed. Search again.", "Le Wi-Fi a changé. Relance la recherche.")); return; }
         if(stale || SystemClock.elapsedRealtime()-checkedAt>30000) {
-            say("Vérification du boîtier avant envoi. Réessaie ensuite."); refresh(true); return;
+            say(L.s("Checking the case before sending. Try again shortly.",
+                    "Vérification du boîtier avant envoi. Réessaie ensuite.")); refresh(true); return;
         }
         QuadTransport.Device target=device;
         QuadTransport session=link;
@@ -295,7 +312,9 @@ abstract class LocalActivity extends Controls {
             ui.post(()->{
                 if(ticket!=generation || isFinishing() || isDestroyed()) return;
                 busy=false;
-                lastEvent=sent?"Commande envoyée. Vérifie le résultat sur le boîtier.":"Échec de l’envoi. Vérifie le Wi-Fi.";
+                lastEvent=sent?L.s("Command sent. Check the result on your case.",
+                        "Commande envoyée. Vérifie le résultat sur le boîtier."):L.s("Couldn’t send the command. Check your Wi-Fi connection.",
+                        "Échec de l’envoi. Vérifie le Wi-Fi.");
 
                 status(); schedule(1800);
             });
@@ -310,15 +329,16 @@ abstract class LocalActivity extends Controls {
         super.onResume(); foreground=true;
         if(pendingPair) {
             pendingPair=false;
-            confirm("Réponse Wi-Fi reçue","Recherche maintenant le Quadstellar pour confirmer son identité et l’associer à cette application.","Rechercher",this::discover);
+            confirm(L.s("Wi-Fi response received", "Réponse Wi-Fi reçue"),L.s("Find your Quadstellar now to confirm its identity and pair it with this app.",
+                    "Recherche maintenant le Quadstellar pour confirmer son identité et l’associer à cette application."),L.s("Search", "Rechercher"),this::discover);
         } else if(device!=null) {
-            if(!network.equals(activeWifi())) drop("Le réseau a changé.");
+            if(!network.equals(activeWifi())) drop(L.s("The network changed.", "Le réseau a changé."));
             else schedule(100);
         }
     }
     @Override protected void onPause() {
         foreground=false; ui.removeCallbacks(tick);
-        stopDirect("Direct arrêté en quittant l’application.");
+        stopDirect(L.s("Live mode stopped when you left the app.", "Direct arrêté en quittant l’application."));
         super.onPause();
     }
     @Override protected void onDestroy() {

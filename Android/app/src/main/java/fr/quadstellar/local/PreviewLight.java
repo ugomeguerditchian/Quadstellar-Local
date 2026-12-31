@@ -1,9 +1,9 @@
 package fr.quadstellar.local;
 
 /**
- * Aperçu local. Le flux reprend les six courbes observées sur un boîtier réel.
- * Les courbes et les durées sont indicatives, le contrôleur exécute ses propres animations.
- * Aucun état partagé entre images, aucune allocation par échantillon.
+ * Local preview of the six measured color curves. Timing and colors are
+ * estimates because the firmware plays its own animations. Frames share
+ * no state, and sampling allocates no objects.
  */
 final class PreviewLight {
     private PreviewLight() {}
@@ -12,7 +12,7 @@ final class PreviewLight {
         0xffff4249, 0xffff822b, 0xffffde43, 0xff33ee7b, 0xff29e0ff, 0xff436bff, 0xffc054ff
     };
 
-    /** Durée d'un cycle entier. Les éclats restent doux, même au réglage maximal. */
+    /** Duration of one cycle. Flashes remain gentle even at full speed. */
     static double periodSeconds(LightProfiles.Scene scene) {
         if (scene == null || !scene.on || scene.brightness <= 0) return 0;
         if (LiveEffects.valid(scene.mode)) return LiveEffects.periodSeconds(scene.mode,scene.speed);
@@ -30,9 +30,9 @@ final class PreviewLight {
     }
 
     /**
-     * Couleur ARGB opaque. Les zones 0 à 3 suivent les branches dans le sens horaire
-     * à partir du haut, puis viennent le contour et le motif central. La position progresse
-     * du centre (0) vers l'extrémité (1). Une unité de phase vaut un cycle.
+     * Opaque ARGB. Zones 0 through 3 follow the arms clockwise from the top.
+     * The remaining zones are the outline and central mark. Position runs
+     * from the center (0) to the tip (1). A unit of phase equals one cycle.
      */
     static int color(LightProfiles.Scene scene, int zone, float position, double phase) {
         if (scene == null || !scene.on || scene.mode == 20 || scene.brightness <= 0
@@ -55,7 +55,7 @@ final class PreviewLight {
                 break;
             }
             case 3: {
-                // Sept teintes bien distinctes, reliées par un court fondu.
+                // Seven distinct shades connected by short fades.
                 double step = t * SEVEN.length;
                 int i = (int) step;
                 double f = clamp((step - i - .56) / .44);
@@ -66,7 +66,7 @@ final class PreviewLight {
                 rgb = spectrum(t + .44);
                 break;
             case 18: case 19: case 21: {
-                // Une aiguille avance entre les branches. La variante 2 en a deux.
+                // A hand advances from arm to arm. The second version has two hands.
                 double hand = scene.mode == 19 ? 2 * angle + t : angle - t;
                 double pulse = wave(hand + pos * .09);
                 intensity *= zone < 4 ? .20 + .80 * pulse * pulse * pulse : .60 + .40 * wave(t);

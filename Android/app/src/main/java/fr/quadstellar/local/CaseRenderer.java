@@ -8,7 +8,7 @@ import java.nio.*;
 import static android.opengl.EGL14.*;
 import static android.opengl.GLES20.*;
 
-/** Contexte GLES privé de la vue. Utilisé uniquement sur son fil de rendu. */
+/** Private GLES context accessed only from the view’s render thread. */
 final class CaseRenderer {
     private EGLDisplay display=EGL_NO_DISPLAY;
     private EGLContext context=EGL_NO_CONTEXT;
@@ -47,10 +47,10 @@ final class CaseRenderer {
         if(display==EGL_NO_DISPLAY || !eglInitialize(display,new int[2],0,new int[2],0)) throw new IOException("EGL");
         EGLConfig cfg=config(true);
         if(cfg==null) cfg=config(false);
-        if(cfg==null) throw new IOException("Configuration EGL");
+        if(cfg==null) throw new IOException("EGL configuration");
         context=eglCreateContext(display,cfg,EGL_NO_CONTEXT,new int[]{EGL_CONTEXT_CLIENT_VERSION,2,EGL_NONE},0);
         surface=eglCreateWindowSurface(display,cfg,target,new int[]{EGL_NONE},0);
-        if(surface==EGL_NO_SURFACE || !eglMakeCurrent(display,surface,surface,context)) throw new IOException("Surface EGL");
+        if(surface==EGL_NO_SURFACE || !eglMakeCurrent(display,surface,surface,context)) throw new IOException("EGL surface");
         program=glCreateProgram();
         int vert=compile(assets,GL_VERTEX_SHADER,"case.vert");
         int frag=compile(assets,GL_FRAGMENT_SHADER,"case.frag");
@@ -88,7 +88,7 @@ final class CaseRenderer {
         glUniform1i(glGetUniformLocation(program,"strips"),0);
         glEnable(GL_DEPTH_TEST);
         glDepthFunc(GL_LEQUAL);
-        if(glGetError()!=GL_NO_ERROR) throw new IOException("Initialisation OpenGL");
+        if(glGetError()!=GL_NO_ERROR) throw new IOException("OpenGL initialization");
     }
 
     void draw(int width,int height,float yaw,float pitch,LightProfiles.Scene s,double phase) throws IOException {
@@ -107,7 +107,7 @@ final class CaseRenderer {
         glClearColor(11/255f,17/255f,25/255f,1);
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
         glDrawArrays(GL_TRIANGLES,0,count+6);
-        if(!eglSwapBuffers(display,surface)) throw new IOException("Présentation EGL");
+        if(!eglSwapBuffers(display,surface)) throw new IOException("EGL buffer swap");
     }
 
     void close() {

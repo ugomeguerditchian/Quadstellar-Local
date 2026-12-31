@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Quadstellar;
 
-/// <summary>Appels depuis le Dispatcher. Le verrou protège aussi des réentrances après await.</summary>
+/// <summary>Calls run on the dispatcher. The lock also protects against reentrancy after await.</summary>
 internal sealed class RelayEngine : IDisposable
 {
     readonly LocalData data;
@@ -24,7 +24,8 @@ internal sealed class RelayEngine : IDisposable
     internal Func<string,Task<bool>>? Approve;
     internal Action? Changed;
     internal Action<Scene>? OnStudio;
-    internal string Status {get;private set;}="";
+    Phrase status;
+    internal string Status => status.Local;
     internal Adapter? Network {get;private set;}
     internal string Pin=>server?.Pin??"";
     internal bool Listening=>server!=null;
@@ -40,9 +41,9 @@ internal sealed class RelayEngine : IDisposable
         data=store;
         saved=store.Load();
         open=factory??((phone,nic)=>new Controller(phone.Installation,phone.Mac,phone.Ip,nic.Ip));
-        Status=Paired?"Recherche du réseau associé…":"Associe ton téléphone pour piloter le boîtier.";
+        status=Paired?new Phrase("Looking for the paired network…", "Recherche du réseau associé…"):new Phrase("Pair your phone to control the case.", "Associe ton téléphone pour piloter le boîtier.");
     }
-    void Show(string msg) { Status=msg; Changed?.Invoke(); }
+    void Show(Phrase msg) { status=msg; Changed?.Invoke(); }
     void ClearSocket() {
         controller?.Dispose(); controller=null;
     }
@@ -61,15 +62,15 @@ internal sealed class RelayEngine : IDisposable
             if(Network==nic && server!=null) return;
             Disconnect();
             if(nic==null || (Paired && nic.Key!=NetworkId)) {
-                Show("Réseau associé indisponible. Reconnexion automatique."); return;
+                Show(new Phrase("Paired network unavailable. Reconnecting automatically.", "Réseau associé indisponible. Reconnexion automatique.")); return;
             }
             cert??=data.Certificate();
             var active=new PhoneServer(nic,cert,Handle);
             server=active;
             Network=nic;
             nextCheck=0;
-            Show(Paired?"Téléphone associé. Vérification du boîtier…":"Prêt à recevoir la demande du téléphone.");
-        } catch(Exception) { Disconnect(); Show("Connexion indisponible. Vérifie le réseau et le port TCP 45876."); }
+            Show(Paired?new Phrase("Phone paired. Checking the case…", "Téléphone associé. Vérification du boîtier…"):new Phrase("Waiting for a pairing request from your phone.", "Prêt à recevoir la demande du téléphone."));
+        } catch(Exception) { Disconnect(); Show(new Phrase("Connection unavailable. Check your network and TCP port 45876.", "Connexion indisponible. Vérifie le réseau et le port TCP 45876.")); }
         finally { mutex.Release(); }
     }
     internal async Task ForgetAsync() {
@@ -78,8 +79,8 @@ internal sealed class RelayEngine : IDisposable
             InviteUntil=0;
             Persist(new());
             Disconnect();
-            Show("Relais désactivé. L’association entre ton téléphone et le boîtier est conservée.");
-        } catch(Exception) { Show("Impossible d’enregistrer la dissociation sur ce PC."); }
+            Show(new Phrase("Relay disabled. Your phone is still paired with the case.", "Relais désactivé. L’association entre ton téléphone et le boîtier est conservée."));
+        } catch(Exception) { Show(new Phrase("Could not save the pairing change on this PC.", "Impossible d’enregistrer la dissociation sur ce PC.")); }
         finally { mutex.Release(); }
     }
     async Task<Controller?> Verified(Link peer) {
@@ -91,44 +92,53 @@ internal sealed class RelayEngine : IDisposable
         } catch { device.Dispose(); throw; }
         device.Dispose(); return null;
     }
-    internal Reply Report()=>new(true,Status,Playing && Ready);
+    internal readonly record struct Result(bool Ok, Phrase Message, bool Playing=false);
+
+    Result Report()=>new(true,status,Playing && Ready);
     static bool Hex(string? value,int n)=>value!=null && value.Length==n && value.All(char.IsAsciiHexDigit);
     internal async Task<Reply> Handle(Request r) {
-        if(r.v!=1 || !Hex(r.token,64)) return new(false,"Demande non reconnue.");
+        // A 0.4 client has no language preference and expects a French message.
+        Result result=await HandleRequest(r);
+        bool english=r.lang=="en";
+        return new(result.Ok,english?result.Message.English:result.Message.French,result.Playing,english?"en":"fr");
+    }
+
+    async Task<Result> HandleRequest(Request r) {
+        if(r.v!=1 || !Hex(r.token,64)) return new(false,new Phrase("Unrecognized request.", "Demande non reconnue."));
         byte[] digest=SHA256.HashData(Convert.FromHexString(r.token!));
-        if(!await mutex.WaitAsync(2900)) return new(false,"Le PC est occupé. Réessaie.");
+        if(!await mutex.WaitAsync(2900)) return new(false,new Phrase("The PC is busy. Try again.", "Le PC est occupé. Réessaie."));
         try {
-            if(ending.IsCancellationRequested || Network==null) return new(false,"Relais hors ligne.");
+            if(ending.IsCancellationRequested || Network==null) return new(false,new Phrase("Relay offline.", "Relais hors ligne."));
             if(r.op=="pair") {
-                if(Paired || !Inviting || Approve==null) return new(false,"Ouvre l’association dans l’application Windows.");
+                if(Paired || !Inviting || Approve==null) return new(false,new Phrase("Open the pairing screen in the Windows app.", "Ouvre l’association dans l’application Windows."));
                 if(!Hex(r.id,32)||!Hex(r.mac,12)||!Network.Peer(r.ip)||
                    r.check==null||r.check.Length!=6||!r.check.All(char.IsAsciiDigit))
-                    return new(false,"Le PC et le boîtier doivent être sur le même sous-réseau local.");
+                    return new(false,new Phrase("The PC and case must be on the same local subnet.", "Le PC et le boîtier doivent être sur le même sous-réseau local."));
                 var phone=new Link(r.id!,r.mac!,r.ip!,Network.Key,Convert.ToHexString(digest));
                 if(!await Approve(r.check) || ending.IsCancellationRequested)
-                    return new(false,"Demande expirée ou refusée sur le PC.");
-                Show("Vérification du boîtier avant association…");
+                    return new(false,new Phrase("The request expired or was declined on the PC.", "Demande expirée ou refusée sur le PC."));
+                Show(new Phrase("Checking the case before pairing…", "Vérification du boîtier avant association…"));
                 var verified=await Verified(phone);
                 if(verified==null) {
-                    Show("Boîtier sans réponse. Vérifie le réseau. Ne réinitialise pas le boîtier.");
-                    return new(false,Status);
+                    Show(new Phrase("The case did not respond. Check your network. Do not reset the case.", "Boîtier sans réponse. Vérifie le réseau. Ne réinitialise pas le boîtier."));
+                    return new(false,status);
                 }
                 try { Persist(new(phone)); } catch { verified.Dispose(); throw; }
                 controller=verified;
                 nextCheck=Now+15000;
                 InviteUntil=0;
-                Show("Téléphone associé. Le boîtier a répondu au PC.");
+                Show(new Phrase("Phone paired. The case responded to the PC.", "Téléphone associé. Le boîtier a répondu au PC."));
                 return Report();
             }
             var known=saved.Phone;
             if(known==null || !CryptographicOperations.FixedTimeEquals(digest,Convert.FromHexString(known.TokenHash)))
-                return new(false,"Téléphone non associé. Vérifie la liaison dans Windows.");
+                return new(false,new Phrase("Phone not paired. Check the connection in Windows.", "Téléphone non associé. Vérifie la liaison dans Windows."));
             if(r.op=="status") return Report();
             if(r.op=="stop") return Stop();
-            if(r.op!="apply" || Scene.Decode(r.scene) is not Scene effect) return new(false,"Effet inconnu ou incompatible.");
+            if(r.op!="apply" || Scene.Decode(r.scene) is not Scene effect) return new(false,new Phrase("Unknown or unsupported effect.", "Effet inconnu ou incompatible."));
             if(r.ip!=null || r.mac!=null) {
                 if(!string.Equals(r.mac,known.Mac,StringComparison.OrdinalIgnoreCase)||!Network.Peer(r.ip))
-                    return new(false,"Le boîtier ne correspond pas au relais.");
+                    return new(false,new Phrase("This case does not match the paired case.", "Le boîtier ne correspond pas au relais."));
                 known=known with { Ip=r.ip! };
             }
             return await Send(known,effect);
@@ -136,36 +146,38 @@ internal sealed class RelayEngine : IDisposable
         finally {mutex.Release();}
     }
 
-    Reply Error() {
+    Result Error() {
         ClearSocket(); nextCheck=Now+8000;
-        Show("Le PC n’a pas pu appliquer la commande. Vérifie la connexion au boîtier.");
-        return new(false,Status,Playing);
+        Show(new Phrase("The PC could not apply the command. Check the connection to the case.", "Le PC n’a pas pu appliquer la commande. Vérifie la connexion au boîtier."));
+        return new(false,status,Playing);
     }
-    internal async Task<Reply> SetAsync(Scene? effect) {
-        if(!await mutex.WaitAsync(3000)) return new(false,"Une opération est déjà en cours.");
+    internal async Task<Result> SetAsync(Scene? effect) {
+        if(!await mutex.WaitAsync(3000)) return new(false,new Phrase("An operation is already in progress.", "Une opération est déjà en cours."));
         try {
-            if(saved.Phone==null) return new(false,"Associe un téléphone pour démarrer.");
+            if(saved.Phone==null) return new(false,new Phrase("Pair a phone to get started.", "Associe un téléphone pour démarrer."));
             return effect==null ? Stop() : await Send(saved.Phone,effect);
         } catch(Exception) { return Error(); }
         finally { mutex.Release(); }
     }
-    Reply Stop() {
+    Result Stop() {
         Persist(saved with { Resume=null });
-        Show("Animation arrêtée sur le PC. Les dernières couleurs restent en place.");
+        Show(new Phrase("Animation stopped on the PC. The last colors remain on the case.", "Animation arrêtée sur le PC. Les dernières couleurs restent en place."));
         return Report();
     }
-    async Task<Reply> Send(Link phone, Scene scene) {
+    async Task<Result> Send(Link phone, Scene scene) {
         var current=await Verified(phone);
-        if(current==null) return new(false,"Le boîtier ne répond pas au PC. Vérifie son adresse depuis le téléphone.");
+        if(current==null) return new(false,new Phrase("The case did not respond to the PC. Check the case address on your phone.", "Le boîtier ne répond pas au PC. Vérifie son adresse depuis le téléphone."));
         ClearSocket(); controller=current;
         nextCheck=Now+15000;
         await Dispatch(scene);
         Persist(new(phone,scene.Animated?scene:null));
         if(scene.Animated) OnStudio?.Invoke(scene);
-        Show(scene.Animated?LiveLabel(scene):scene.On?"Effet transmis au boîtier.":"Extinction transmise au boîtier.");
+        Show(scene.Animated?LiveLabel(scene):scene.On?new Phrase("Effect sent to the case.", "Effet transmis au boîtier."):new Phrase("Lights-off command sent to the case.", "Extinction transmise au boîtier."));
         return Report();
     }
-    static string LiveLabel(Scene s)=>LiveEffects.Name(s.Mode)+" en cours sur le PC.";
+    static Phrase LiveLabel(Scene s)=>new(
+        LiveEffects.Name(s.Mode)+" is playing on the PC.",
+        LiveEffects.Name(s.Mode,true)+" en cours sur le PC.");
     async Task Dispatch(Scene scene) {
         if(scene.Animated) {
             var frame=scene.Sample(0);
@@ -185,7 +197,7 @@ internal sealed class RelayEngine : IDisposable
         if(ending.IsCancellationRequested || Network==null || !mutex.Wait(0)) return;
         try {
             if(!Paired) {
-                if(!Inviting) { Disconnect(); Show("Invitation expirée. Tu peux en créer une autre."); }
+                if(!Inviting) { Disconnect(); Show(new Phrase("Invitation expired. You can create a new one.", "Invitation expirée. Tu peux en créer une autre.")); }
                 return;
             }
             Scene? active=saved.Resume;
@@ -195,10 +207,10 @@ internal sealed class RelayEngine : IDisposable
                 var verified=await Verified(saved.Phone!);
                 ClearSocket(); controller=verified;
                 nextCheck=Now+(Ready?15000:10000);
-                if(!Ready) { Show("Boîtier hors ligne. Nouvel essai dans 10 s."); return; }
+                if(!Ready) { Show(new Phrase("Case offline. Trying again in 10 seconds.", "Boîtier hors ligne. Nouvel essai dans 10 s.")); return; }
                 if(!wasReady) {
                     if(active!=null) await Dispatch(active);
-                    Show(active!=null?LiveLabel(active):"Boîtier connecté au PC.");
+                    Show(active!=null?LiveLabel(active):new Phrase("Case connected to the PC.", "Boîtier connecté au PC."));
                 }
             }
             if(controller==null || active==null || Now<nextFrame) return;

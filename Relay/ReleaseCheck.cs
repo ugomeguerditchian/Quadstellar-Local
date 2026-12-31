@@ -11,12 +11,12 @@ using Microsoft.Win32;
 
 namespace Quadstellar;
 
-/// <summary>Appels sur le Dispatcher. Seuls la préférence et l'horodatage sont persistés.</summary>
+/// <summary>Run on the dispatcher and store only the preference and last check time.</summary>
 internal static class ReleaseCheck
 {
     private const string Key = @"HKEY_CURRENT_USER\Software\QuadstellarLocal";
     private const string Repository = "ugomeguerditchian/Quadstellar-Local";
-    private const string Title = "Mises à jour de Quadstellar Local";
+    private static string Title => Language.Text("Quadstellar Local updates", "Mises à jour de Quadstellar Local");
     private static readonly Version Installed = new(typeof(ReleaseCheck).Assembly.GetName().Version!.ToString(3));
     private static readonly HttpClient Client = new(new HttpClientHandler
     {
@@ -61,10 +61,10 @@ internal static class ReleaseCheck
     {
         try { Registry.SetValue(Key, name, value, kind); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
-        { /* La préférence et la limite restent actives pour cette session. */ }
+        { /* Keep the preference and rate limit for the current session. */ }
     }
 
-    // Toute URL reçue de l'API est ignorée. La version doit être canonique, sans suffixe.
+    // Ignore URLs from the API and require a canonical version without suffixes.
     private static Version? WindowsUpdate(JsonElement release)
     {
         if (!release.TryGetProperty("draft", out var draft) || draft.ValueKind != JsonValueKind.False ||
@@ -107,16 +107,18 @@ internal static class ReleaseCheck
                 byte[] json = await Client.GetByteArrayAsync($"https://api.github.com/repos/{Repository}/releases/latest");
                 using var document = JsonDocument.Parse(json);
                 _pending = WindowsUpdate(document.RootElement);
-                status = $"Quadstellar Local {Installed} est à jour.";
+                status = Language.Text($"Quadstellar Local {Installed} is up to date.", $"Quadstellar Local {Installed} est à jour.");
             }
             catch (InvalidDataException)
             {
-                status = "La dernière version ne propose pas encore le fichier Windows attendu.";
+                status = Language.Text("The latest release does not include the expected Windows file yet.",
+                    "La dernière version ne propose pas encore le fichier Windows attendu.");
             }
             catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or
                                        JsonException or InvalidOperationException or IOException)
             {
-                status = "Impossible de vérifier les mises à jour sur GitHub. Réessaie plus tard.";
+                status = Language.Text("Could not check GitHub for updates. Try again later.",
+                    "Impossible de vérifier les mises à jour sur GitHub. Réessaie plus tard.");
             }
             finally { _checking = false; }
 
@@ -129,20 +131,21 @@ internal static class ReleaseCheck
             }
         }
 
-        // Au démarrage réduit, le prochain affichage réutilise la réponse, sans nouvel accès réseau.
+        // When started in the tray, keep the pending result until the window opens.
         if (!host.IsVisible) return;
         Version available = _pending;
         _pending = null;
         if (MessageBox.Show(host,
-                $"Quadstellar Local {available} est disponible. Tu utilises la version {Installed}.\n\n" +
-                "Ouvrir la page GitHub pour télécharger la mise à jour ?",
+                Language.Text(
+                    $"Quadstellar Local {available} is available. You have version {Installed}.\n\nOpen GitHub to download the update?",
+                    $"Quadstellar Local {available} est disponible. Tu utilises la version {Installed}.\n\nOuvrir la page GitHub pour télécharger la mise à jour ?"),
                 Title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
         string url = $"https://github.com/{Repository}/releases/tag/v{available}";
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
-            MessageBox.Show(host, $"Ouverture du navigateur impossible.\n\n{url}", Title,
+            MessageBox.Show(host, Language.Text("Could not open the browser.", "Ouverture du navigateur impossible.")+$"\n\n{url}", Title,
                             MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

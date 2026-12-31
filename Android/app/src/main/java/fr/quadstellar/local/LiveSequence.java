@@ -1,15 +1,13 @@
 package fr.quadstellar.local;
 
-/** Un direct ne transmet que des commandes existantes d’éclairage fixe.
- * Les identifiants 100–105 restent dans le téléphone.
- */
+/** The stream sends solid color commands. The physical controller never receives Studio IDs. */
 final class LiveSequence {
     static final int INTERVAL_MS=250;
     private final LightProfiles.Scene scene;
     private final double initial, periodMs;
     private final long start;
     volatile double displayedPhase;
-    // Accès uniquement sur le fil de l'interface.
+    // UI thread only.
     private long next;
     private boolean pending;
 

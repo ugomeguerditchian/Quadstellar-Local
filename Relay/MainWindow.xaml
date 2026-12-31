@@ -51,8 +51,8 @@
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <DockPanel Margin="0,0,0,18">
     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-     <Button x:Name="Pair" Click="PairClick" Foreground="#73EAD4" Background="#143532" Content="Associer mon téléphone"/>
-     <Button Margin="10,0,0,0" Click="SettingsClick" Content="Réglages"/>
+     <Button x:Name="Pair" Click="PairClick" Foreground="#73EAD4" Background="#143532" Content="Pair my phone"/>
+     <Button Margin="10,0,0,0" Click="SettingsClick" x:Name="SettingsButton" Content="Settings"/>
     </StackPanel>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
      <Path Stroke="#66EED8" StrokeThickness="2.6" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
@@ -66,7 +66,7 @@
      <Grid>
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel>
-       <TextBlock x:Name="ModeLabel" Foreground="{StaticResource Mint}" Text="APERÇU" FontWeight="Bold" FontSize="12" VerticalAlignment="Center"/>
+       <TextBlock x:Name="ModeLabel" Foreground="{StaticResource Mint}" Text="PREVIEW" FontWeight="Bold" FontSize="12" VerticalAlignment="Center"/>
        <TextBlock Text="QUADSTELLAR" Style="{StaticResource Label}" FontWeight="SemiBold" HorizontalAlignment="Right" FontSize="11"/>
       </DockPanel>
       <q:CaseView x:Name="Model" Grid.Row="1" Margin="0,10,0,10"/>
@@ -74,10 +74,10 @@
        <TextBlock x:Name="EffectTitle" FontSize="25" FontWeight="SemiBold"/>
        <TextBlock x:Name="EffectInfo" FontSize="14" Foreground="{StaticResource Soft}" TextWrapping="Wrap" MinHeight="42" Margin="0,4,0,10"/>
        <StackPanel Orientation="Horizontal" x:Name="Tints" Height="32" Margin="0,0,0,8"/>
-       <DockPanel><TextBlock Text="Luminosité" Style="{StaticResource Label}"/><TextBlock x:Name="LightLabel" HorizontalAlignment="Right"/></DockPanel>
-       <Slider x:Name="Brightness" Minimum="2" Value="80" Margin="0,1,0,5" AutomationProperties.Name="Luminosité"/>
-       <DockPanel><TextBlock Text="Vitesse" Style="{StaticResource Label}"/><TextBlock x:Name="SpeedLabel" HorizontalAlignment="Right"/></DockPanel>
-       <Slider x:Name="Speed" Value="50" Margin="0,1,0,0" AutomationProperties.Name="Vitesse"/>
+       <DockPanel><TextBlock x:Name="LightTitle" Text="Brightness" Style="{StaticResource Label}"/><TextBlock x:Name="LightLabel" HorizontalAlignment="Right"/></DockPanel>
+       <Slider x:Name="Brightness" Minimum="2" Value="80" Margin="0,1,0,5" AutomationProperties.Name="Brightness"/>
+       <DockPanel><TextBlock x:Name="SpeedTitle" Text="Speed" Style="{StaticResource Label}"/><TextBlock x:Name="SpeedLabel" HorizontalAlignment="Right"/></DockPanel>
+       <Slider x:Name="Speed" Value="50" Margin="0,1,0,0" AutomationProperties.Name="Speed"/>
       </StackPanel>
      </Grid>
     </Border>
@@ -85,19 +85,19 @@
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <DockPanel Margin="4,0,4,10">
       <TextBlock Text="Studio" FontSize="24" FontWeight="SemiBold"/>
-      <TextBlock Text="12 effets  /  6 zones" HorizontalAlignment="Right" Style="{StaticResource Label}"/>
+      <TextBlock x:Name="ZoneCount" Text="12 effects  /  6 zones" HorizontalAlignment="Right" Style="{StaticResource Label}"/>
      </DockPanel>
      <UniformGrid Rows="6" Columns="2" x:Name="Tiles" Grid.Row="1"/>
      <Grid Grid.Row="2" Margin="4,14,4,0" Height="47">
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <Button x:Name="Apply" Style="{StaticResource Primary}" Click="ApplyClick" Content="Appliquer au boîtier"/>
-      <Button Grid.Column="1" Margin="9,0,0,0" x:Name="Stop" Click="StopClick" Content="Arrêter"/>
-      <Button Grid.Column="2" Margin="9,0,0,0" x:Name="Power" Click="PowerClick" Content="Éteindre" ToolTip="Éteindre les LED"/>
+      <Button x:Name="Apply" Style="{StaticResource Primary}" Click="ApplyClick" Content="Apply to case"/>
+      <Button Grid.Column="1" Margin="9,0,0,0" x:Name="Stop" Click="StopClick" Content="Stop"/>
+      <Button Grid.Column="2" Margin="9,0,0,0" x:Name="Power" Click="PowerClick" Content="Lights off" ToolTip="Turn off the LEDs"/>
      </Grid>
     </Grid>
    </Grid>
    <DockPanel Grid.Row="2" Margin="2,16,2,0">
-    <TextBlock Text="v0.4.0" DockPanel.Dock="Right" Style="{StaticResource Label}"/>
+    <TextBlock Text="v0.5.0" DockPanel.Dock="Right" Style="{StaticResource Label}"/>
     <Ellipse x:Name="Dot" Width="9" Height="9" Fill="#95A6B7" Margin="0,1,9,0"/>
     <TextBlock x:Name="State" TextTrimming="CharacterEllipsis" Style="{StaticResource Label}"/>
    </DockPanel>

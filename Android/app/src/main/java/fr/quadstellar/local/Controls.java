@@ -2,6 +2,7 @@ package fr.quadstellar.local;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.os.Bundle;
 import android.content.res.ColorStateList;
 import android.graphics.*;
 import android.graphics.drawable.*;
@@ -15,6 +16,11 @@ abstract class Controls extends Activity {
     static final int BG=0xff0b1119, PANEL=0xff141f2c, LINE=0xff283749, TINT=0xff163a3c;
     static final int INK=0xfff2f7fc, SUB=0xffa5b7ca, MINT=0xff61e5cf, WARN=0xffffbd87;
     static final int FULL=MATCH_PARENT, AUTO=WRAP_CONTENT;
+
+    @Override protected void onCreate(Bundle state) {
+        L.setLanguage(getSharedPreferences("local", MODE_PRIVATE).getString("ui.language", "system"));
+        super.onCreate(state);
+    }
 
     int dp(int v) { return Math.round(v*getResources().getDisplayMetrics().density); }
     void pad(View v,int x,int y) { v.setPadding(dp(x),dp(y),dp(x),dp(y)); }
@@ -104,11 +110,11 @@ abstract class Controls extends Activity {
     }
     void say(String msg) { Toast.makeText(this,msg,Toast.LENGTH_SHORT).show(); }
     void alert(String title,String message) {
-        new AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("Fermer",null).show();
+        new AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton(L.s("Close", "Fermer"),null).show();
     }
     void confirm(String title, String message, String action, Runnable ok) {
         new AlertDialog.Builder(this).setTitle(title).setMessage(message)
-                .setNegativeButton("Annuler",null).setPositiveButton(action,(d,w)->ok.run()).show();
+                .setNegativeButton(L.s("Cancel", "Annuler"),null).setPositiveButton(action,(d,w)->ok.run()).show();
     }
     String hex(int rgb) { return String.format(Locale.ROOT,"#%06X",rgb&0xffffff); }
 
@@ -117,7 +123,7 @@ abstract class Controls extends Activity {
 
         Swatch(int color,boolean selected, Runnable click) {
             super(Controls.this); this.color=color;
-            setContentDescription(color==0?"Couleur personnalisée":"Couleur "+hex(color));
+            setContentDescription(color==0?L.s("Custom color", "Couleur personnalisée"):L.s("Color ", "Couleur ")+hex(color));
             setFocusable(true); setSelected(selected); setOnClickListener(v->click.run());
         }
         @Override protected void onMeasure(int w,int h) { setMeasuredDimension(MeasureSpec.getSize(w),dp(48)); }

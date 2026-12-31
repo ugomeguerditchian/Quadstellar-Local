@@ -11,7 +11,7 @@ import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.Base64;
 
-/** Aucun trafic. Le certificat de test est public, sa clé privée n’est pas distribuée. */
+/** Offline tests with a public test certificate. Its private key is excluded. */
 public final class RelayClientTest {
     private static final String DER =
             "MIIBKzCB0aADAgECAgkA9vN8q723xrgwCgYIKoZIzj0EAwIwGjEYMBYGA1UEAxMPTG9jYWwgdW5pdCB0ZXN0"+
@@ -57,7 +57,8 @@ public final class RelayClientTest {
             try { new RelayClient.PinnedTrust(pin); throw new AssertionError(); }
             catch (RelayClient.PinException expected) { }
         }
-        assert line("Associer éà\n".getBytes(StandardCharsets.UTF_8)).equals("Associer éà");
+        for (String message : new String[]{"Pair my PC", "Relier mon PC", "Téléphone associé"})
+            assert line((message+"\n").getBytes(StandardCharsets.UTF_8)).equals(message);
         byte[] full = new byte[4097];
         Arrays.fill(full, (byte)'x');
         full[4096] = 10;

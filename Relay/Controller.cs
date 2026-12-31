@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Quadstellar;
 
-/// <summary>Éclairage d'un seul boîtier choisi sur le téléphone. Appels séquentiels.</summary>
+/// <summary>Sequential lighting commands for the single case selected on the phone.</summary>
 internal sealed class Controller : IDisposable
 {
     private readonly byte[] _installation, _mac;
@@ -30,7 +30,7 @@ internal sealed class Controller : IDisposable
         _target = new IPEndPoint(PrivateAddress(ip), 5876);
         _local = PrivateAddress(localIp);
         if (_local.Equals(_target.Address))
-            throw new ArgumentException("Deux adresses locales distinctes sont nécessaires.");
+            throw new ArgumentException("Two distinct local addresses are required.");
         _open = open;
     }
 
@@ -43,7 +43,7 @@ internal sealed class Controller : IDisposable
             if (b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) ||
                 (b[0] == 192 && b[1] == 168)) return address;
         }
-        throw new ArgumentException("Adresse IPv4 privée attendue.");
+        throw new ArgumentException("Expected a private IPv4 address.");
     }
 
     private static byte[] Identifier(string value, int size)
@@ -54,7 +54,7 @@ internal sealed class Controller : IDisposable
             if (!Array.TrueForAll(bytes, b => b == 0) && !Array.TrueForAll(bytes, b => b == 255))
                 return bytes;
         }
-        throw new ArgumentException("Identifiant de jumelage incorrect.");
+        throw new ArgumentException("Invalid pairing identifier.");
     }
 
     private byte[] Packet(byte type, int length)
@@ -62,7 +62,7 @@ internal sealed class Controller : IDisposable
         byte[] packet = new byte[length];
         packet[0] = type;
         packet[2] = 100;
-        // Compteur de la V1.3, résolution de 16 ms. Deux envois rapprochés restent distincts.
+        // The V1.3 counter has 16 ms resolution. Consecutive sends still need distinct values.
         _lastTick = Math.Max(_lastTick + 1, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() >> 4);
         BinaryPrimitives.WriteUInt32LittleEndian(packet.AsSpan(3), unchecked((uint)_lastTick));
         _installation.CopyTo(packet, 7);
@@ -73,14 +73,14 @@ internal sealed class Controller : IDisposable
     internal async Task<bool> VerifyAsync(CancellationToken ct)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        // Un port éphémère neuf évite de relire une ancienne mesure de la même session.
+        // A new ephemeral port avoids receiving an old sample from this session.
         _verified?.Dispose();
         _verified = null;
         ct.ThrowIfCancellationRequested();
         var port = _open(_local);
         try
         {
-            // Température, puis vitesse des ventilateurs seulement en l'absence de réponse valide.
+            // Request fan speed only if the temperature request produced no valid response.
             if (!await CheckTelemetryAsync(port, 3, ct).ConfigureAwait(false) &&
                 !await CheckTelemetryAsync(port, 2, ct).ConfigureAwait(false)) return false;
             ct.ThrowIfCancellationRequested();
@@ -143,11 +143,11 @@ internal sealed class Controller : IDisposable
     internal async Task ApplyAsync(bool on, int mode, bool zones, int rgb, int[] colors,
                                    int brightness, int speed, CancellationToken ct)
     {
-        // À l'extinction, l'écran Android quitte la carte mère et le direct en mode fixe.
+        // On power off, Android switches motherboard and live modes to solid color.
         if (!on && !zones && (mode == 20 || mode is >= 100 and <= 111)) mode = 0;
         bool common = mode is 0 or 1 or 4 or 5 or 6 or 9 or 10 or 18;
         if (!common && !(zones ? mode == 19 : mode is 3 or 16 or 20 or 21 or 22))
-            throw new ArgumentException("Mode lumineux incompatible.");
+            throw new ArgumentException("Unsupported lighting mode.");
         if (zones && on) RequireZones(colors);
         if (mode == 20)
         {
@@ -157,7 +157,7 @@ internal sealed class Controller : IDisposable
 
         int powerMode = mode == 19 || (!on && zones) ? 0 : mode;
         byte[] power = Light(on, powerMode, [rgb], brightness, speed, true);
-        // Copier les couleurs dans la trame avant la première attente asynchrone.
+        // Copy the colors into the frame before the first asynchronous wait.
         byte[]? settings = on ? Light(true, mode, zones ? colors : [rgb], brightness, speed, false) : null;
         await SendAsync(power, ct).ConfigureAwait(false);
         if (settings is null) return;
@@ -167,7 +167,7 @@ internal sealed class Controller : IDisposable
 
     private static void RequireZones(int[] colors)
     {
-        if (colors is not { Length: 6 }) throw new ArgumentException("Six couleurs sont nécessaires.");
+        if (colors is not { Length: 6 }) throw new ArgumentException("Six colors are required.");
     }
 
     private static byte[] Light(bool on, int mode, int[] colors, int brightness, int speed, bool power)
@@ -188,7 +188,7 @@ internal sealed class Controller : IDisposable
             payload[offset] = global ? (byte)255 : (byte)i;
             payload[offset + 1] = power ? (byte)1 : (byte)0x2e;
             payload[offset + 2] = payload[2];
-            // Le canal alpha Android est ignoré. La V1.3 tronque les composantes atténuées.
+            // Ignore Android alpha. V1.3 truncates scaled color components.
             for (int channel = 0; channel < 3; channel++)
             {
                 int component = (colors[i] >> (16 - 8 * channel)) & 255;
@@ -205,7 +205,7 @@ internal sealed class Controller : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ct.ThrowIfCancellationRequested();
-        var port = _verified ?? throw new InvalidOperationException("Vérifiez la connexion au boîtier.");
+        var port = _verified ?? throw new InvalidOperationException("Check the connection to the case.");
         byte[] packet = Packet(2, 33 + payload.Length);
         payload.CopyTo(packet, 33);
         await port.SendAsync(packet, _target, ct).ConfigureAwait(false);
@@ -221,7 +221,7 @@ internal sealed class Controller : IDisposable
         Array.Clear(_mac);
     }
 
-    // Transport substituable pour les tests entièrement en mémoire.
+    // Swappable transport for in-memory tests.
     internal interface IPort : IDisposable
     {
         ValueTask SendAsync(byte[] data, IPEndPoint target, CancellationToken ct);
@@ -234,7 +234,7 @@ internal sealed class Controller : IDisposable
         public async ValueTask SendAsync(byte[] data, IPEndPoint target, CancellationToken ct)
         {
             if (await _udp.SendAsync(data.AsMemory(), target, ct).ConfigureAwait(false) != data.Length)
-                throw new IOException("Envoi UDP incomplet.");
+                throw new IOException("UDP send was incomplete.");
         }
         public ValueTask<UdpReceiveResult> ReceiveAsync(CancellationToken ct) => _udp.ReceiveAsync(ct);
         public void Dispose() => _udp.Dispose();

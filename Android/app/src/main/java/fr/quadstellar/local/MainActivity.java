@@ -7,18 +7,13 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.*;
 import android.widget.*;
-import java.util.Locale;
 import java.util.function.IntConsumer;
 import java.util.Arrays;
 
 public final class MainActivity extends LocalActivity {
-    private static final String[] TABS={"Éclairage","Ventilation","Volets","Suivi"};
-    private static final String[] FANS={"Performance","Normal","Silencieux","Vitesse fixe"};
-    private static final String[] GROUPS={"Admission","Extraction"};
-    private static final String[] ZONES={"Haut","Droite","Bas","Gauche","Contour du logo","Centre du logo"};
+    private String[] tabs, fans, groups, zones;
+    private static final String[] LANGUAGES={"system","en","fr"};
     private static final int[] DEFAULTS={0xff61e5cf,0xff649dff,0xffac7cff,0xffff729e,0xffffa453,0xfff6f7ff};
-    private static final String[] EFFECTS={"Fixe","Respiration","Flash","Respiration alternée","Flash alterné",
-        "Respiration circulaire","Flash circulaire","Horloge","Sept couleurs","Néon","Horloge multicolore","Flux multicolore","Carte mère"};
     private static final int[] MODES={0,1,6,4,9,5,10,18,3,16,21,22,20};
     private int tab, zone, group, threshold;
     private int ensemble=0, byZone=0, studio=100;
@@ -56,14 +51,32 @@ public final class MainActivity extends LocalActivity {
 
     private void pcMenu() {
         LinearLayout l=stack(); pad(l,19,10);
-        add(l,text(remote.enabled()?"Windows pilote l’éclairage. Les ventilateurs et les volets restent accessibles en Wi-Fi direct.":"Le PC peut continuer les effets du Studio même si tu éteins le téléphone.",15,INK,false),2);
-        AlertDialog d=new AlertDialog.Builder(this).setTitle("Quadstellar Local  ·  0.4.0").setView(l).setNegativeButton("Fermer",null).create();
-        add(l,btn(remote.paired()?"Gérer le relais Windows":"Relier mon PC",BG,MINT,()->{d.dismiss();remote.open();}),16);
-        add(l,text("Mises à jour sur GitHub",15,SUB,true),22);
-        Switch auto=toggle(UpdateCheck.enabled(this),"Vérifier automatiquement");
-        auto.setText("Vérification quotidienne  "); auto.setTextColor(INK);
+        add(l,text(remote.enabled()?L.s("Windows controls the lights. Your phone still controls the fans and vents over Wi-Fi.","Windows pilote l’éclairage. Les ventilateurs et les volets restent accessibles en Wi-Fi direct."):L.s("Your PC can keep Studio effects running even when your phone is off.","Le PC peut continuer les effets du Studio même si tu éteins le téléphone."),15,INK,false),2);
+        ScrollView settings=new ScrollView(this);
+        settings.addView(l,FULL,AUTO);
+        AlertDialog d=new AlertDialog.Builder(this).setTitle("Quadstellar Local  ·  0.5.0").setView(settings).setNegativeButton(L.s("Close","Fermer"),null).create();
+        add(l,btn(remote.paired()?L.s("Manage Windows relay","Gérer le relais Windows"):L.s("Pair my PC","Relier mon PC"),BG,MINT,()->{d.dismiss();remote.open();}),16);
+        rule(l);
+        String[] names={L.s("System","Système"),"English","Français"};
+        int selected=Arrays.asList(LANGUAGES).indexOf(L.language());
+        chooser(l,L.s("Language","Langue"),names[selected],()->{
+            d.dismiss();
+            new AlertDialog.Builder(this).setTitle("Language · Langue")
+                    .setSingleChoiceItems(names,selected,(dialog,i)->{
+                        dialog.dismiss();
+                        if(i==selected) return;
+                        prefs.edit().putString("ui.language",LANGUAGES[i]).apply();
+                        L.setLanguage(LANGUAGES[i]);
+                        lastEvent="";
+                        build();
+                    }).setNegativeButton(L.s("Cancel","Annuler"),null).show();
+        });
+        rule(l);
+        add(l,text(L.s("GitHub updates","Mises à jour sur GitHub"),15,SUB,true),14);
+        Switch auto=toggle(UpdateCheck.enabled(this),L.s("Check automatically","Vérifier automatiquement"));
+        auto.setText(L.s("Daily update check  ","Vérification quotidienne  ")); auto.setTextColor(INK);
         auto.setOnCheckedChangeListener((v,on)->UpdateCheck.setEnabled(this,on)); add(l,auto,3);
-        add(l,btn("Vérifier maintenant",INK,LINE,()->{d.dismiss();UpdateCheck.check(this,true);}),5);
+        add(l,btn(L.s("Check now","Vérifier maintenant"),INK,LINE,()->{d.dismiss();UpdateCheck.check(this,true);}),5);
         d.show();
     }
 
@@ -78,6 +91,11 @@ public final class MainActivity extends LocalActivity {
     }
 
     private void build() {
+        tabs=L.fr()?new String[]{"Éclairage","Ventilation","Volets","Suivi"}:new String[]{"Lighting","Fans","Vents","Monitor"};
+        fans=L.fr()?new String[]{"Performance","Normal","Silencieux","Vitesse fixe"}:new String[]{"Performance","Normal","Quiet","Fixed speed"};
+        groups=L.fr()?new String[]{"Admission","Extraction"}:new String[]{"Intake","Exhaust"};
+        zones=L.fr()?new String[]{"Haut","Droite","Bas","Gauche","Contour du logo","Centre du logo"}:
+                new String[]{"Top","Right","Bottom","Left","Logo outline","Logo center"};
         LinearLayout outer=stack(); outer.setFitsSystemWindows(true); outer.setBackgroundColor(BG);
         outer.setGravity(Gravity.CENTER_HORIZONTAL);
         root=stack();
@@ -104,7 +122,7 @@ public final class MainActivity extends LocalActivity {
         brand.setSingleLine(true); brand.setAutoSizeTextTypeUniformWithConfiguration(14,max<365?21:26,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         part(title,brand,1,0);
         pc=btn("PC",MINT,TINT,this::pcMenu); pc.setTextSize(13); pc.setMinHeight(dp(44)); pad(pc,9,5);
-        pc.setContentDescription("Relais Windows et mises à jour"); part(title,pc,0,3);
+        pc.setContentDescription(L.s("Windows relay, language and updates","Relais Windows et mises à jour")); part(title,pc,0,3);
         indicator=btn("",SUB,PANEL,this::connection); indicator.setTextSize(13); indicator.setMinHeight(dp(44)); part(title,indicator,0,5);
         hero=add(body,row(),4);
         float startYaw=chassis==null?OrbitCamera.DEFAULT_YAW:chassis.yaw();
@@ -123,9 +141,9 @@ public final class MainActivity extends LocalActivity {
         hero.addView(finder,FULL,stageHeight);
         readings=stack();
         part(hero,readings,1,14);
-        temp=reading(readings,"Température",0,23);
-        intake=reading(readings,"Admission",12,18);
-        exhaust=reading(readings,"Extraction",12,18);
+        temp=reading(readings,L.s("Temperature","Température"),0,23);
+        intake=reading(readings,groups[0],12,18);
+        exhaust=reading(readings,groups[1],12,18);
         caption=add(body,text("",12,SUB,false),3);
         caption.setGravity(Gravity.CENTER);
         chassis.notifyPose=this::captionForRgb;
@@ -160,9 +178,9 @@ public final class MainActivity extends LocalActivity {
 
     private void captionForRgb() {
         if(tab!=0) return;
-        String note=scene.mode==20?"Couleurs gérées par la carte mère":
+        String note=scene.mode==20?L.s("The motherboard controls the colors","Couleurs gérées par la carte mère"):
                 scene.zones && scene.on && Math.abs(chassis.yaw())<=62 && chassis.pitch()<=46 ?
-                "Touche une zone ou glisse pour tourner":"Glisse pour faire pivoter le boîtier";
+                L.s("Tap a zone or drag to rotate","Touche une zone ou glisse pour tourner"):L.s("Drag to rotate the case","Glisse pour faire pivoter le boîtier");
         if(!note.contentEquals(caption.getText())) caption.setText(note);
     }
 
@@ -192,8 +210,8 @@ public final class MainActivity extends LocalActivity {
         return add(parent,text("",size,INK,true),1);
     }
 
-    private String degrees(double value) {return String.format(Locale.FRANCE,"%.1f °C",value);}
-    private String rpm(int v) {return (v<0?"—":Integer.toString(v))+" tr/min";}
+    private String degrees(double value) {return String.format(L.locale(),"%.1f °C",value);}
+    private String rpm(int v) {return (v<0?"—":Integer.toString(v))+L.s(" RPM"," tr/min");}
 
     @Override void status() {
         if(chassis==null) return;
@@ -201,24 +219,24 @@ public final class MainActivity extends LocalActivity {
         boolean online=device!=null;
         boolean fanOk=online && !stale && device.freshFans;
         boolean tempOk=online && !stale && device.freshTemperature;
-        indicator.setText(online?(stale?"●   Sans réponse":"●   Connecté"):"○   Hors ligne");
+        indicator.setText(online?(stale?L.s("●   No response","●   Sans réponse"):L.s("●   Connected","●   Connecté")):L.s("○   Offline","○   Hors ligne"));
         indicator.setTextColor(online?(stale?WARN:MINT):SUB);
-        indicator.setContentDescription(indicator.getText()+", options de connexion");
+        indicator.setContentDescription(indicator.getText()+L.s(", connection options",", options de connexion"));
         temp.setText(tempOk?degrees(device.temperatureC):"— °C");
         intake.setText(rpm(fanOk?device.intakeRpm:-1));
         exhaust.setText(rpm(fanOk?device.exhaustRpm:-1));
         boolean high=alarm && tempOk && device.temperatureC>=threshold;
         alarmBar.setVisibility(high?View.VISIBLE:View.GONE);
-        alarmBar.setText(high?"Seuil atteint   ·   "+degrees(device.temperatureC)+"   /   "+threshold+" °C":"");
+        alarmBar.setText(high?L.s("Threshold reached   ·   ","Seuil atteint   ·   ")+degrees(device.temperatureC)+"   /   "+threshold+" °C":"");
         temp.setTextColor(high?WARN:INK);
         if(tab==0) captionForRgb();
-        else caption.setText(online?("Aperçu des réglages   ·   "+device.ip):"Aperçu des réglages   ·   Boîtier déconnecté");
+        else caption.setText(online?(L.s("Preview   ·   ","Aperçu des réglages   ·   ")+device.ip):L.s("Preview   ·   Case offline","Aperçu des réglages   ·   Boîtier déconnecté"));
         event.setText(lastEvent);
         event.setVisibility(lastEvent.isEmpty()?View.GONE:View.VISIBLE);
         pc.setText(remote.enabled()?"● PC":"PC");
         boolean relay=tab==0 && remote.enabled();
-        action.setText(relay?(scene.on?"Appliquer via le PC":"Éteindre via le PC"):!online?"Connecter mon boîtier":stale?"Vérifier la connexion":
-                new String[]{live!=null?"Arrêter le direct":!scene.on?"Éteindre les LED":LiveEffects.valid(scene.mode)?"Démarrer le direct":"Appliquer l’éclairage","Appliquer la ventilation",open?"Ouvrir les volets":"Fermer les volets","Actualiser les mesures"}[tab]);
+        action.setText(relay?(scene.on?L.s("Apply via PC","Appliquer via le PC"):L.s("Turn off via PC","Éteindre via le PC")):!online?L.s("Connect my case","Connecter mon boîtier"):stale?L.s("Check connection","Vérifier la connexion"):
+                new String[]{live!=null?L.s("Stop live","Arrêter le direct"):!scene.on?L.s("Turn off LEDs","Éteindre les LED"):LiveEffects.valid(scene.mode)?L.s("Start live","Démarrer le direct"):L.s("Apply lighting","Appliquer l’éclairage"),L.s("Apply fan settings","Appliquer la ventilation"),open?L.s("Open vents","Ouvrir les volets"):L.s("Close vents","Fermer les volets"),L.s("Refresh readings","Actualiser les mesures")}[tab]);
         action.setBackgroundTintList(ColorStateList.valueOf(live!=null?0xffffa69f:MINT));
         if(graph!=null) graph.invalidate();
     }
@@ -226,17 +244,17 @@ public final class MainActivity extends LocalActivity {
     @Override void redraw() {
         nav.removeAllViews(); content.removeAllViews();
         graph=null; updateLayout();
-        for(int i=0;i<TABS.length;i++) {
+        for(int i=0;i<tabs.length;i++) {
             final int t=i;
-            TextView label=btn(TABS[i],i==tab?MINT:SUB,i==tab?TINT:BG,()->{
+            TextView label=btn(tabs[i],i==tab?MINT:SUB,i==tab?TINT:BG,()->{
                 tab=t;
-                if(t!=0 && live!=null) stopDirect("Direct arrêté en quittant l’éclairage.");
+                if(t!=0 && live!=null) stopDirect(L.s("Leaving Lighting stopped the live effect.","Direct arrêté en quittant l’éclairage."));
                 else redraw();
                 scroll.scrollTo(0,0);
             });
             label.setMinHeight(dp(45)); label.setTextSize(getResources().getConfiguration().screenWidthDp<370?13:14);
             label.setSelected(i==tab); pad(label,1,7);
-            part(nav,label,new float[]{1.14f,1.22f,.84f,.7f}[i],0);
+            part(nav,label,(L.fr()?new float[]{1.14f,1.22f,.84f,.7f}:new float[]{1.2f,.82f,.9f,1.1f})[i],0);
         }
         switch(tab) {
             case 0: lighting(); break;
@@ -250,7 +268,7 @@ public final class MainActivity extends LocalActivity {
     private void options(String title,String[] names,int selected,IntConsumer change) {
         new AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(names,selected,(d,w)->{
             d.dismiss(); change.accept(w); redraw();
-        }).setNegativeButton("Annuler",null).show();
+        }).setNegativeButton(L.s("Cancel","Annuler"),null).show();
     }
 
     private int color() {return scene.zones?scene.colors[zone]:scene.rgb;}
@@ -292,7 +310,7 @@ public final class MainActivity extends LocalActivity {
 
     private Runnable studioGrid(LinearLayout pane) {
         GradientDrawable[] swatches=new GradientDrawable[LiveEffects.count()];
-        // Les nuanciers échantillonnent chaque animation sur un cycle complet.
+        // Each swatch samples one full cycle of the animation.
         for(int r=0;r<LiveEffects.count()/2;r++) {
             LinearLayout pair=add(pane,row(),r==0?12:7);
             for(int col=0;col<2;col++) {
@@ -328,47 +346,47 @@ public final class MainActivity extends LocalActivity {
         scene.zones=true;
         scene.mode=0; mixing=false; zone=0;
         redraw(); scroll.scrollTo(0,0);
-        say("Six couleurs copiées dans « Par zone ». Aucun envoi.");
+        say(L.s("Six colors copied to By zone. Nothing sent to the case.","Six couleurs copiées dans « Par zone ». Aucun envoi."));
     }
 
     private void lighting() {
         LinearLayout pane=panel(content,12);
         boolean isStudio=LiveEffects.valid(scene.mode);
         if(live!=null) {
-            add(pane,text("●   "+LiveEffects.name(scene.mode)+" en direct",19,MINT,true),2);
-            add(pane,text("Luminosité "+scene.brightness+" %    ·    Vitesse "+scene.speed+" %",15,INK,true),12);
-            add(pane,text("Le téléphone anime les six zones. Garde cet onglet ouvert. La pause de l’aperçu ne suspend pas les envois.",15,SUB,false),12);
-            add(pane,text("À l’arrêt, les dernières couleurs devraient rester affichées.",14,SUB,false),10);
+            add(pane,text("●   "+LiveEffects.name(scene.mode)+L.s(" live"," en direct"),19,MINT,true),2);
+            add(pane,text(L.s("Brightness ","Luminosité ")+scene.brightness+L.s("%    ·    Speed "," %    ·    Vitesse ")+scene.speed+L.s("%"," %"),15,INK,true),12);
+            add(pane,text(L.s("Your phone is animating all six zones. Keep this tab open. Pausing the preview leaves the LEDs running.","Le téléphone anime les six zones. Garde cet onglet ouvert. La pause de l’aperçu ne suspend pas les envois."),15,SUB,false),12);
+            add(pane,text(L.s("When you stop, the last colors should stay on.","À l’arrêt, les dernières couleurs devraient rester affichées."),14,SUB,false),10);
             return;
         }
         LinearLayout h=add(pane,row(),0);
-        part(h,text("Éclairage RVB",18,INK,true),1,0);
-        TextView profiles=btn("Mes profils",MINT,PANEL,()->LightProfiles.show(this,scene,loaded->{
+        part(h,text(L.s("RGB lighting","Éclairage RVB"),18,INK,true),1,0);
+        TextView profiles=btn(L.s("My profiles","Mes profils"),MINT,PANEL,()->LightProfiles.show(this,scene,loaded->{
             rememberMode(); scene=loaded; finder.pause(false); mixing=false; selectZone(0); redraw(); scroll.scrollTo(0,0);
         }));
         profiles.setTextSize(14); pad(profiles,5,5);
         part(h,profiles,0,3);
-        Switch sw=toggle(scene.on,"Allumer les LED à l’application des réglages");
+        Switch sw=toggle(scene.on,L.s("Turn on the LEDs when applying settings","Allumer les LED à l’application des réglages"));
         sw.setOnCheckedChangeListener((v,on)->{scene.on=on; if(!on && scene.mode==20) scene.mode=0; redraw();});
         part(h,sw,0,9);
         if(!scene.on) {
-            add(pane,text("Les LED s’éteindront après l’envoi de la commande. Réactive l’interrupteur pour préparer une couleur.",15,SUB,false),12);
+            add(pane,text(L.s("Apply to turn the LEDs off. Switch them back on here to choose a color.","Les LED s’éteindront après l’envoi de la commande. Réactive l’interrupteur pour préparer une couleur."),15,SUB,false),12);
             return;
         }
-        segment(pane,new String[]{"Ensemble","Par zone","Studio"},isStudio?2:scene.zones?1:0,this::changeGroup);
+        segment(pane,new String[]{L.s("All zones","Ensemble"),L.s("By zone","Par zone"),"Studio"},isStudio?2:scene.zones?1:0,this::changeGroup);
         final Runnable retint=isStudio?studioGrid(pane):null;
-        String[] names=Arrays.copyOf(EFFECTS,scene.zones?9:EFFECTS.length+LiveEffects.count());
+        String[] names=new String[scene.zones?9:MODES.length+LiveEffects.count()];
         int[] codes=Arrays.copyOf(MODES,names.length);
-        if(!scene.zones) for(int j=0;j<LiveEffects.count();j++) {
-            names[EFFECTS.length+j]="Studio · "+LiveEffects.name(100+j);
-            codes[EFFECTS.length+j]=100+j;
+        if(scene.zones) codes[8]=19;
+        for(int i=0;i<codes.length;i++) {
+            if(i>=MODES.length) codes[i]=100+i-MODES.length;
+            names[i]=(i>=MODES.length?"Studio · ":"")+LightProfiles.Scene.effectName(codes[i],scene.zones);
         }
-        if(scene.zones){names[8]="Horloge 2"; codes[8]=19;}
         int modeIndex=0;
         for(int i=0;i<codes.length;i++) if(codes[i]==scene.mode) modeIndex=i;
         final int index=modeIndex;
         if(scene.zones) {
-            chooser(pane,"Zone",ZONES[zone],()->options("Zone d’éclairage",ZONES,zone,this::selectZone));
+            chooser(pane,"Zone",zones[zone],()->options(L.s("Lighting zone","Zone d’éclairage"),zones,zone,this::selectZone));
             rule(pane);
         }
         boolean editable=isStudio?LiveEffects.tintable(scene.mode):modeIndex<8 || scene.zones;
@@ -382,7 +400,7 @@ public final class MainActivity extends LocalActivity {
             part(palette,new Swatch(0,custom||mixing,()->{mixing=!mixing;redraw();}),1,0);
             if(mixing) {
                 TextView sample=btn(hex(color()),INK,LINE,()->{mixing=false;redraw();});
-                sample.setContentDescription("Fermer le mélangeur RVB");
+                sample.setContentDescription(L.s("Close RGB mixer","Fermer le mélangeur RVB"));
                 add(pane,sample,4);
                 int[] rgb={Color.red(color()),Color.green(color()),Color.blue(color())};
                 Runnable change=()->{
@@ -398,7 +416,7 @@ public final class MainActivity extends LocalActivity {
                     }
                 };
                 change.run();
-                String[] channels={"Rouge","Vert","Bleu"};
+                String[] channels={L.s("Red","Rouge"),L.s("Green","Vert"),L.s("Blue","Bleu")};
                 int[] tints={0xffff7875,0xff69e5ae,0xff6ba5ff};
                 for(int k=0;k<3;k++) {
                     final int ch=k;
@@ -407,63 +425,63 @@ public final class MainActivity extends LocalActivity {
             }
             rule(pane);
         }
-        if(!isStudio) chooser(pane,"Effet",names[index],()->options("Effet lumineux",names,index,i->{rememberMode(); scene.mode=codes[i]; finder.pause(false); scroll.scrollTo(0,0);}));
+        if(!isStudio) chooser(pane,L.s("Effect","Effet"),names[index],()->options(L.s("Lighting effect","Effet lumineux"),names,index,i->{rememberMode(); scene.mode=codes[i]; finder.pause(false); scroll.scrollTo(0,0);}));
         if(scene.mode==20) {
-            add(pane,text("Utilise ce mode uniquement si le câble de synchronisation de la carte mère est branché.",14,WARN,false),4);
+            add(pane,text(L.s("Use this mode only if the motherboard sync cable is connected.","Utilise ce mode uniquement si le câble de synchronisation de la carte mère est branché."),14,WARN,false),4);
             return;
         }
         rule(pane);
-        slider(pane,"Luminosité",2,100,scene.brightness," %",MINT,i->{scene.brightness=i; chassis.update(scene);});
-        if(scene.mode!=0) slider(pane,"Vitesse de l’effet",0,100,scene.speed," %",MINT,i->{scene.speed=i; chassis.update(scene);});
+        slider(pane,L.s("Brightness","Luminosité"),2,100,scene.brightness,L.s("%"," %"),MINT,i->{scene.brightness=i; chassis.update(scene);});
+        if(scene.mode!=0) slider(pane,L.s("Effect speed","Vitesse de l’effet"),0,100,scene.speed,L.s("%"," %"),MINT,i->{scene.speed=i; chassis.update(scene);});
         if(isStudio) {
-            add(pane,btn("Figer ces couleurs dans « Par zone »",MINT,TINT,this::freeze),5);
-            add(pane,text(remote.enabled()?"Après l’envoi, le PC anime les LED tant qu’il reste allumé et éveillé. Pour arrêter, applique un autre effet ou ouvre le menu PC.":"En direct, reste sur cet onglet. Pour éteindre l’écran, relie le PC avec le bouton PC en haut.",14,SUB,false),10);
+            add(pane,btn(L.s("Freeze colors","Figer ces couleurs dans « Par zone »"),MINT,TINT,this::freeze),5);
+            add(pane,text(remote.enabled()?L.s("After you apply the effect, your PC keeps the LEDs running while it’s awake. To stop it, apply another effect or open the PC menu.","Après l’envoi, le PC anime les LED tant qu’il reste allumé et éveillé. Pour arrêter, applique un autre effet ou ouvre le menu PC."):L.s("Keep this tab open for live playback. To turn off your screen, use the PC button above to pair your computer.","En direct, reste sur cet onglet. Pour éteindre l’écran, relie le PC avec le bouton PC en haut."),14,SUB,false),10);
         }
     }
 
     private void fans() {
         LinearLayout p=panel(content,12);
-        add(p,text("Ventilateurs",19,INK,true),3);
-        segment(p,GROUPS,group,i->{group=i;redraw();});
-        chooser(p,"Profil",FANS[fanMode[group]],()->options("Profil de ventilation",FANS,fanMode[group],i->fanMode[group]=i));
+        add(p,text(L.s("Fans","Ventilateurs"),19,INK,true),3);
+        segment(p,groups,group,i->{group=i;redraw();});
+        chooser(p,L.s("Profile","Profil"),fans[fanMode[group]],()->options(L.s("Fan profile","Profil de ventilation"),fans,fanMode[group],i->fanMode[group]=i));
         rule(p);
-        if(fanMode[group]==3) slider(p,"Puissance fixe",30,100,speed[group]," %",MINT,i->speed[group]=i);
-        add(p,text(new String[]{"Privilégie le débit d’air.","Utilise le profil normal du contrôleur.",
-            "Réduit le bruit de ventilation.","La vitesse fixe remplace la régulation automatique de ce groupe."}[fanMode[group]],15,INK,false),14);
-        add(p,text("Seul le groupe choisi recevra la commande. Vérifie les tours par minute et la température après chaque changement.",14,SUB,false),10);
+        if(fanMode[group]==3) slider(p,L.s("Fixed speed","Puissance fixe"),30,100,speed[group],L.s("%"," %"),MINT,i->speed[group]=i);
+        add(p,text(new String[]{L.s("Maximizes airflow.","Privilégie le débit d’air."),L.s("Uses the controller’s normal fan profile.","Utilise le profil normal du contrôleur."),
+            L.s("Reduces fan noise.","Réduit le bruit de ventilation."),L.s("Fixed speed overrides automatic control for this group.","La vitesse fixe remplace la régulation automatique de ce groupe.")}[fanMode[group]],15,INK,false),14);
+        add(p,text(L.s("Only the selected fan group will change. Check the RPM and temperature after every adjustment.","Seul le groupe choisi recevra la commande. Vérifie les tours par minute et la température après chaque changement."),14,SUB,false),10);
     }
 
     private void doors() {
         LinearLayout p=panel(content,12);
-        add(p,text("Volets motorisés",19,INK,true),3);
-        segment(p,new String[]{"Ouvrir","Fermer"},open?0:1,i->{open=i==0;redraw();});
-        add(p,text("La commande agit sur les quatre volets de façade. Vérifie que rien ne gêne leur mouvement.",15,INK,false),18);
-        add(p,text("Après la fermeture, surveille le débit d’air et la température du boîtier.",14,SUB,false),12);
-        if(device!=null) add(p,text("Position lors de la connexion   ·   "+(device.door==1?"ouverts":device.door==0?"fermés":"inconnue"),13,SUB,false),18);
+        add(p,text(L.s("Motorized vents","Volets motorisés"),19,INK,true),3);
+        segment(p,new String[]{L.s("Open","Ouvrir"),L.s("Close","Fermer")},open?0:1,i->{open=i==0;redraw();});
+        add(p,text(L.s("This moves all four front vents. Make sure nothing is in their way.","La commande agit sur les quatre volets de façade. Vérifie que rien ne gêne leur mouvement."),15,INK,false),18);
+        add(p,text(L.s("Check airflow and case temperature after closing the vents.","Après la fermeture, surveille le débit d’air et la température du boîtier."),14,SUB,false),12);
+        if(device!=null) add(p,text(L.s("Position at connection   ·   ","Position lors de la connexion   ·   ")+(device.door==1?L.s("open","ouverts"):device.door==0?L.s("closed","fermés"):L.s("unknown","inconnue")),13,SUB,false),18);
     }
 
     private void monitor() {
         LinearLayout p=panel(content,12);
-        add(p,text("Température du boîtier",18,INK,true),3);
+        add(p,text(L.s("Case temperature","Température du boîtier"),18,INK,true),3);
         graph=new TemperatureGraph(this,history);
         p.addView(graph,FULL,dp(148));
         rule(p);
         LinearLayout h=add(p,row(),7);
-        part(h,text("Alerte visuelle",16,INK,true),1,0);
-        Switch sw=toggle(alarm,"Alerte de température");
+        part(h,text(L.s("Visual alert","Alerte visuelle"),16,INK,true),1,0);
+        Switch sw=toggle(alarm,L.s("Temperature alert","Alerte de température"));
         sw.setOnCheckedChangeListener((v,checked)->{alarm=checked; redraw();});
         part(h,sw,0,0);
-        if(alarm) slider(p,"Seuil d’alerte",20,85,threshold," °C",MINT,i->{threshold=i;status();});
-        add(p,text("Mesures toutes les 10 secondes environ, tant que l’appli est au premier plan. La courbe conserve les 360 dernières mesures de cette session.",14,SUB,false),6);
-        if(!history.isEmpty()) add(p,btn("Effacer la courbe",SUB,LINE,()->{
-            confirm("Effacer les mesures ?","La surveillance continuera avec de nouvelles mesures.","Effacer",()->{history.clear();redraw();});
+        if(alarm) slider(p,L.s("Alert threshold","Seuil d’alerte"),20,85,threshold," °C",MINT,i->{threshold=i;status();});
+        add(p,text(L.s("The app takes a reading about every 10 seconds while open. The chart shows the last 360 readings from this session.","Mesures toutes les 10 secondes environ, tant que l’appli est au premier plan. La courbe conserve les 360 dernières mesures de cette session."),14,SUB,false),6);
+        if(!history.isEmpty()) add(p,btn(L.s("Clear chart","Effacer la courbe"),SUB,LINE,()->{
+            confirm(L.s("Clear readings?","Effacer les mesures ?"),L.s("Monitoring will continue with new readings.","La surveillance continuera avec de nouvelles mesures."),L.s("Clear","Effacer"),()->{history.clear();redraw();});
         }),12);
     }
 
     private void apply() {
-        if(live!=null) { stopDirect("Direct arrêté. L’aperçu continue sur le téléphone."); return; }
+        if(live!=null) { stopDirect(L.s("Live effect stopped. The preview continues on your phone.","Direct arrêté. L’aperçu continue sur le téléphone.")); return; }
         if(tab==0 && remote.enabled()) {
-            if(scene.on && scene.mode==20) confirm("Passer à la carte mère ?","Vérifie le câble de synchronisation avant d’appliquer cet effet.","Activer",()->remote.apply(scene.copy()));
+            if(scene.on && scene.mode==20) confirm(L.s("Switch to motherboard control?","Passer à la carte mère ?"),L.s("Check the sync cable before applying this effect.","Vérifie le câble de synchronisation avant d’appliquer cet effet."),L.s("Enable","Activer"),()->remote.apply(scene.copy()));
             else remote.apply(scene.copy());
             return;
         }
@@ -471,19 +489,19 @@ public final class MainActivity extends LocalActivity {
         if(stale || tab==3) { refresh(true); return; }
         if(tab==0) {
             if(scene.on && (scene.zones || LiveEffects.valid(scene.mode)) && device.lightCount!=6) {
-                alert("Zones indisponibles","Le contrôleur ne signale pas six zones. Utilise le réglage d’ensemble."); return;
+                alert(L.s("Zones unavailable","Zones indisponibles"),L.s("The controller did not report six zones. Use All zones.","Le contrôleur ne signale pas six zones. Utilise le réglage d’ensemble.")); return;
             }
             int c=color();
             if(scene.on && LiveEffects.valid(scene.mode)) {
-                confirm("Lancer "+LiveEffects.name(scene.mode)+" ?",
-                    "Le téléphone enverra jusqu’à quatre couleurs par seconde à chaque zone. Ce mode est expérimental. Commence par un essai court.\n\nFermer l’application ou quitter l’onglet Éclairage arrête les envois. Les dernières couleurs devraient rester affichées.",
-                    "Démarrer",()->{
+                confirm(L.s("Start ","Lancer ")+LiveEffects.name(scene.mode)+L.s("?"," ?"),
+                    L.s("Your phone will send up to four colors per second to each zone. This mode is experimental. Try it briefly first.\n\nClosing the app or leaving Lighting stops playback. The last colors should stay on.","Le téléphone enverra jusqu’à quatre couleurs par seconde à chaque zone. Ce mode est expérimental. Commence par un essai court.\n\nFermer l’application ou quitter l’onglet Éclairage arrête les envois. Les dernières couleurs devraient rester affichées."),
+                    L.s("Start","Démarrer"),()->{
                         finder.pause(false);
                         scroll.scrollTo(0,0);
                         startDirect(scene,chassis.phase);
                     });
             } else if(scene.mode==20) {
-                confirm("Passer à la carte mère ?","Le câble de synchronisation doit être branché. Choisis ensuite un autre effet pour reprendre le contrôle.","Activer",
+                confirm(L.s("Switch to motherboard control?","Passer à la carte mère ?"),L.s("Connect the sync cable first. Choose another effect to take back control.","Le câble de synchronisation doit être branché. Choisis ensuite un autre effet pour reprendre le contrôle."),L.s("Enable","Activer"),
                     ()->send(QuadProtocol.light(true,20,c,scene.brightness,scene.speed)));
             } else if(!scene.on) {
                 send(QuadProtocol.lightPower(false,scene.zones || LiveEffects.valid(scene.mode)?0:scene.mode,c,scene.brightness,scene.speed));
@@ -493,14 +511,14 @@ public final class MainActivity extends LocalActivity {
                 send(QuadProtocol.lightPower(true,scene.mode==19?0:scene.mode,c,scene.brightness,scene.speed),settings);
             }
         } else if(tab==1) {
-            if(group>=device.fanCount) {alert("Groupe indisponible","Ce groupe n’a pas été détecté.");return;}
+            if(group>=device.fanCount) {alert(L.s("Fan group unavailable","Groupe indisponible"),L.s("This fan group was not detected.","Ce groupe n’a pas été détecté."));return;}
             int profile=fanMode[group];
             byte[] data=QuadProtocol.fan(group,profile,speed[group]);
-            String setting=FANS[profile]+(profile==3?" à "+speed[group]+" %":"");
-            confirm("Modifier la ventilation ?",GROUPS[group]+"   ·   "+setting+"\n\nSurveille la température du boîtier après ce changement.","Appliquer",()->send(data));
+            String setting=fans[profile]+(profile==3?L.s(" at "," à ")+speed[group]+L.s("%"," %"):"");
+            confirm(L.s("Change fan settings?","Modifier la ventilation ?"),groups[group]+"   ·   "+setting+L.s("\n\nCheck the case temperature after this change.","\n\nSurveille la température du boîtier après ce changement."),L.s("Apply","Appliquer"),()->send(data));
         } else {
             byte[] data=QuadProtocol.vents(open);
-            confirm(open?"Ouvrir les volets ?":"Fermer les volets ?","Assure-toi que les quatre volets peuvent bouger librement. Garde les doigts à distance.",open?"Ouvrir":"Fermer",()->send(data));
+            confirm(open?L.s("Open vents?","Ouvrir les volets ?"):L.s("Close vents?","Fermer les volets ?"),L.s("Make sure all four vents can move freely. Keep your fingers clear.","Assure-toi que les quatre volets peuvent bouger librement. Garde les doigts à distance."),open?L.s("Open","Ouvrir"):L.s("Close","Fermer"),()->send(data));
         }
     }
 }

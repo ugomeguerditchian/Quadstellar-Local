@@ -10,7 +10,7 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Prévisualisation locale, indépendante du transport Wi-Fi. */
+/** Local preview independent of the Wi-Fi connection. */
 final class Chassis extends FrameLayout implements TextureView.SurfaceTextureListener {
     private final TextureView texture;
     private FlatCase flat;
@@ -38,7 +38,8 @@ final class Chassis extends FrameLayout implements TextureView.SurfaceTextureLis
         texture.setSurfaceTextureListener(this);
         addView(texture,-1,-1);
         setFocusable(true); setClickable(true);
-        setContentDescription("Boîtier en 3D. Glisse pour tourner ou touche pour agrandir.");
+        setContentDescription(L.s("3D case. Drag to rotate or tap to enlarge.",
+                "Boîtier en 3D. Glisse pour tourner ou touche pour agrandir."));
     }
     void update(LightProfiles.Scene next) {
         scene=next.copy();
@@ -130,8 +131,8 @@ final class Chassis extends FrameLayout implements TextureView.SurfaceTextureLis
         Session s=session;
         if(s!=null) {
             s.resize(w,h); s.request();
-            // Certains pilotes présentent encore l'ancien tampon au premier échange.
-            // La seconde image est nécessaire même avec un éclairage fixe.
+            // Some drivers still display the old buffer after the first swap.
+            // Draw a second frame even for static lighting.
             s.handler.postDelayed(s::request,80);
         }
     }
@@ -156,7 +157,7 @@ final class Chassis extends FrameLayout implements TextureView.SurfaceTextureLis
             target=t;width=w;height=h;
             thread.start(); handler=new Handler(thread.getLooper());
         }
-        // Sur les petites vues, le rééchantillonnage du calque lisse les biseaux fins.
+        // Resampling the layer smooths fine bevels on small previews.
         void resize(int w,int h) {
             int factor=(w*h<510000 && Math.max(w,h)<=1024)?2:1;
             width=w*factor; height=h*factor;
@@ -190,13 +191,14 @@ final class Chassis extends FrameLayout implements TextureView.SurfaceTextureLis
         }
         void failure(Exception e) {
             failed=true;
-            Log.w("Quadstellar3D","Rendu 3D indisponible",e);
+            Log.w("Quadstellar3D","3D rendering unavailable",e);
             post(()->{
                 if(session!=this || flat!=null) return;
                 flat=new FlatCase(getContext(),Chassis.this); flat.update(scene);
                 removeView(texture); addView(flat,-1,-1);
-                setContentDescription("Aperçu de face");
-                Toast.makeText(getContext(),"Vue 3D indisponible. Aperçu de face activé.",Toast.LENGTH_SHORT).show();
+                setContentDescription(L.s("Front preview", "Aperçu de face"));
+                Toast.makeText(getContext(),L.s("3D view unavailable. Showing the front view.",
+                        "Vue 3D indisponible. Aperçu de face activé."),Toast.LENGTH_SHORT).show();
             });
         }
         void stop(){

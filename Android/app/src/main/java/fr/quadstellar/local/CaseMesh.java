@@ -3,9 +3,9 @@ package fr.quadstellar.local;
 import java.util.Arrays;
 
 /**
- * Maillage du Quadstellar de première génération. X vers la droite, Y vers le haut,
- * Z vers la façade. Les volets ont leur propre pente et un biseau périphérique.
- * Les coordonnées UV des panneaux suivent les arêtes, y compris sur les pans obliques.
+ * Original Quadstellar mesh. X points right, Y up, Z forward.
+ * Each vent has its own slope and beveled rim. The panel UV coordinates
+ * follow the edges, including the angled faces.
  */
 final class CaseMesh {
     static final int STRIDE=9;
@@ -144,7 +144,7 @@ final class CaseMesh {
         for(int i=0;i<4;i++) {
             int j=(i+1)%4;
             V a=inner[i], b=inner[j];
-            // Les diodes du contour constituent la cinquième zone.
+            // The perimeter LEDs form the fifth zone.
             V c=diamond(15,110.1f)[j], d=diamond(15,110.1f)[i];
             for(int k=0;k<6;k++) {
                 float u=(k+.07f)/6f,v=(k+.93f)/6f;
@@ -157,7 +157,7 @@ final class CaseMesh {
         }
         V[] button=diamond(14.3f,113.3f);
         link(diamond(15,110.2f),button,CHROME); fan(button,BADGE);
-        // Monogramme géométrique lumineux, centré sur le bouton.
+        // Geometric light mark centered on the button.
         float[] mark={-4.9f,2.9f, -3.1f,4.7f, 3.1f,4.7f, 4.9f,2.9f, 4.9f,-2.4f,
                 1.4f,-5.7f, .1f,-4.1f, -2.3f,-4.1f, -4.9f,-1.6f, -4.9f,2.9f};
         for(int i=2;i<mark.length;i+=2) {
@@ -166,7 +166,7 @@ final class CaseMesh {
                     new V(x*.6f,y*.6f,113.45f),EMBLEM);
         }
         quad(new V(-.8f,4.4f,113.5f),new V(.8f,4.4f,113.5f),new V(.8f,-4.4f,113.5f),new V(-.8f,-4.4f,113.5f),EMBLEM);
-        // Connecteurs en retrait sur le flanc.
+        // Recessed side connectors.
         for(int i:new int[]{-1,1}) {
             box(i*56.1f,0,22,1.6f,5.6f,88,FRAME);
             for(int z:new int[]{49,34}) box(i*57.1f,0,z,1,2.4f,9,SLOT);
@@ -177,7 +177,7 @@ final class CaseMesh {
         return new V(46+(float)Math.cos(a)*r, -46+(float)Math.sin(a)*r,z);
     }
     private void rear() {
-        // Vue indicative des grilles d’extraction, sans éclairage supplémentaire.
+        // Simplified exhaust grilles with no additional lights.
         for(int i=0;i<64;i++) {
             double a=i*Math.PI/32, b=(i+1)*Math.PI/32;
             quad(point(27,a,-106),point(27,b,-106),point(24,b,-106),point(24,a,-106),FRAME);

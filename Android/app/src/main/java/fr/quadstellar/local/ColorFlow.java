@@ -1,19 +1,19 @@
 package fr.quadstellar.local;
 
-/** Flux multicolore, relevé sur les six zones d'un Quadstellar à 50 %.
- * Les temps sont exprimés en ms dans le cycle de référence. Les teintes
- * sont ajustées pour le rendu lumineux, sans conserver d'images de la vidéo.
+/** Multicolor flow sampled across six Quadstellar zones at 50% speed.
+ * Times are milliseconds within the reference cycle. Colors are tuned for
+ * the emissive preview. No video frames are stored.
  */
 final class ColorFlow {
     private ColorFlow() {}
     private static final int CYCLE = 3070;
 
     static double period(int speed) {
-        // Seule la vitesse médiane a été mesurée.
+        // Only the middle speed was measured.
         return CYCLE * .001 * Math.pow(5., (50 - speed) / 100.);
     }
 
-    // Couples temps, couleur. Une seule teinte à la fois sur chaque branche.
+    // Time and color pairs. Each arm displays one shade at a time.
     private static final int[][] KEYS = {
         {0,0xff231b, 170,0xff8750, 410,0xffbc68, 840,0xffec94, 1030,0xd3ffa1,
          1230,0x68f693, 1420,0x08e9b5, 1740,0x00d9eb, 2100,0x00c5ff, 2330,0x018cff,

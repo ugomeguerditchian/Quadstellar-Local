@@ -73,7 +73,7 @@ void main() {
     if(m<.5) {
         mat=mat*.70+steel*glint*.25;
     } else if(m<1.5) {
-        // Verre fumé. Le reflet des panneaux de studio se déplace avec la caméra.
+        // Smoked glass reflects the studio panels as the camera moves.
         float g=.6*line+.004*xy.x-.0015*xy.y;
         float reflection=.23*soft((g-.38)*2.1)+.09*soft((g+.52)*3.2)+.07*topLight;
         reflection+=.055*smoothstep(-.36,-.35,g)*(1.-smoothstep(-.35,.15,g));
@@ -113,9 +113,9 @@ void main() {
     } else if(m<9.5) {
         mat=vec3(.048,.06,.085)+steel*(.14*glint);
     } else if(m<15.5) {
-        // Couleurs émissives. L'intensité du centre reste proportionnelle à celle de la LED.
+        // Keep the center glow proportional to the LED intensity.
         vec3 led=lightAt(floor(m+.5)-10.,m<13.5?t:.5);
-        // Le bas du diffuseur central est à l’ombre de l’écusson.
+        // The badge casts a shadow on the lower part of the central diffuser.
         if(m>13.5 && m<14.5) led*=mix(.45,1.04,smoothstep(-7.,6.,p.y));
         if(m>14.5) led*=1.13;
         float power=peak(led);
@@ -124,7 +124,7 @@ void main() {
         return;
     } else mat=vec3(.04,.13,.29);
     if(m<8.5) mat*=occlusion*vShadow;
-    // Réflexions locales des branches, du losange et de la lumière arrière.
+    // Local reflections from the strips, diamond and rear light.
     if(p.z>60.) {
         vec2 ds=vec2(nearCenter,max(0.,abs(along-38.)-18.));
         float distanceBand=length(ds);

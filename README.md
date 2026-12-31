@@ -1,112 +1,116 @@
 <p align="center">
-  <img src="media/banner.svg" width="100%" alt="Quadstellar Local pour Android et Windows">
+  <img src="media/banner.svg" width="100%" alt="Quadstellar Local for Android and Windows">
 </p>
 
 <p align="center">
-  <strong>Pilote le Quadstellar d’origine avec ses quatre volets motorisés.</strong><br>
-  Choisis une scène sur ton téléphone, éteins l’écran et laisse Windows animer les six zones RVB.
-</p>
-
-<p align="center">
-  <a href="https://github.com/ugomeguerditchian/Quadstellar-Local/releases/download/v0.4.0/Quadstellar-Local-0.4.0.apk"><strong>Télécharger pour Android</strong></a>
-  &nbsp; · &nbsp;
-  <a href="https://github.com/ugomeguerditchian/Quadstellar-Local/releases/download/v0.4.0/Quadstellar-Windows-0.4.0.exe"><strong>Télécharger pour Windows x64</strong></a>
-  &nbsp; · &nbsp;
-  <a href="https://github.com/ugomeguerditchian/Quadstellar-Local/releases/latest">Dernière version et empreintes</a>
-</p>
-
-## Le Studio en mouvement
-
-<img src="media/studio.gif" width="100%" alt="Aperçu animé de trois scènes. Prisme fait tourner les couleurs, Duel croise deux comètes, Perséides allume des étoiles filantes.">
-
-Douze scènes se partagent les quatre branches et les deux zones du logo. Règle la vitesse et la luminosité, choisis une teinte pour **Comète**, **Supernova** ou **Réacteur**, puis enregistre ton profil sur Android. Pour garder une image de l’animation, mets l’aperçu en pause et touche **Figer ces couleurs**.
-
-| Ambiance | Scènes |
-| --- | --- |
-| Ciel et lumière | Boréale · Solstice · Nébuleuse · Perséides |
-| Énergie | Magma · Duel · Supernova · Réacteur |
-| Couleurs en mouvement | Comète · Synthwave · Marée · Prisme |
-
-L’aperçu est une simulation. Le direct envoie jusqu’à quatre images par seconde. La fluidité et la restitution des couleurs dépendent du contrôleur.
-
-## Deux écrans, un boîtier
-
-<p align="center">
-  <img src="media/windows.png" width="74%" alt="Le Studio sous Windows, les douze effets, le réglage de la luminosité et de la vitesse">
+  <a href="https://github.com/ugomeguerditchian/Quadstellar-Local/releases/latest/download/Quadstellar-Local.apk"><img src="media/download-android.svg" width="360" alt="Download the latest Android APK"></a>
   &nbsp;
-  <img src="media/android.png" width="23%" alt="Aperçu 3D de trois quarts et sélection de Prisme sur Android">
+  <a href="https://github.com/ugomeguerditchian/Quadstellar-Local/releases/latest/download/Quadstellar-Windows.exe"><img src="media/download-windows.svg" width="360" alt="Download the latest Windows x64 app"></a>
 </p>
 
-**Android 8 et versions suivantes**. Fais pivoter le boîtier en 3D, touche une zone pour changer sa couleur ou choisis un effet intégré. Le téléphone pilote aussi les ventilateurs et les volets, et affiche la température. Tu peux explorer les scènes hors connexion.
+<p align="center">
+  Android 8+ &nbsp; · &nbsp; Windows x64 &nbsp; · &nbsp; English &amp; Français<br>
+  <a href="https://github.com/ugomeguerditchian/Quadstellar-Local/releases/latest">Release notes and checksums</a> &nbsp; · &nbsp;
+  <a href="#pairing">Pair your PC</a> &nbsp; · &nbsp;
+  <a href="Android/README.md#first-run">First-time setup</a>
+</p>
 
-**Windows x64**. Lance un effet depuis le PC ou utilise Android comme télécommande. Le relais continue après fermeture de la fenêtre. Un double-clic sur son icône près de l’horloge rouvre le Studio. Le dernier effet Studio actif reprend à l’ouverture de session si le réseau et le contrôleur répondent.
+Control the original **DeepCool Quadstellar** with four motorized vents. Preview the lighting on a 3D model, tune the fans and check the case temperature. Pick an effect on your phone and let your PC keep it running while your phone is off.
 
-## Connexion
+## Studio in motion
 
-<img src="media/link.svg" width="100%" alt="Android choisit l’effet. Le PC Windows fait tourner l’animation et transmet les couleurs au Quadstellar.">
+<img src="media/studio.gif" width="100%" alt="Prism cycles through a rainbow, Duel crosses two comet trails and Perseids lights up the case with shooting stars.">
 
-**Tu utilises déjà Quadstellar Local ?** Installe l’APK sur la version précédente sans la désinstaller. Garde les données de l’application et la configuration Wi-Fi du boîtier. Le relais réutilise cette association avec ton accord. Aucune réinitialisation n’est prévue.
+Choose from twelve effects across the four light strips and the two logo zones. Set the speed and brightness, or pick your own color for **Comet**, **Supernova** and **Reactor**. To keep a single frame, pause the preview on Android and tap **Freeze colors**. You can edit each zone before applying it.
 
-1. **Sur Android**, connecte-toi au Wi-Fi de la maison. Vérifie que le boîtier répond dans l’application. Pour une première installation, consulte le [guide Android](Android/README.md#premier-essai).
-2. **Sur Windows**, garde le fichier EXE dans un dossier permanent et ouvre-le. Clique sur **Associer mon téléphone**, choisis l’interface de la maison, puis **Afficher le code du PC**. Le PC peut être relié à la box par Ethernet. Le boîtier conserve sa connexion Wi-Fi.
-3. **Sur le téléphone**, ouvre **PC → Relier mon PC**. Recopie l’adresse IPv4 et les cinq groupes de quatre caractères, puis touche **Demander l’association**. Vérifie les six chiffres sur les deux écrans avant de confirmer sur le PC.
-4. **Dans Éclairage → Studio**, choisis par exemple **Prisme** et touche **Appliquer via le PC**. Une fois la commande acceptée, tu peux éteindre le téléphone. Garde le PC éveillé et la session ouverte.
-5. Pour retrouver le relais au prochain démarrage, coche **Réglages → Lancer à l’ouverture de ma session Windows**. **Quitter complètement** arrête le programme pour cette session.
-
-### Quel appareil doit rester allumé ?
-
-| Mode | Pendant la lecture |
+| Scene | Effects |
 | --- | --- |
-| Effet intégré ou couleurs fixes | Le contrôleur du boîtier s’en charge après application. |
-| Studio en direct depuis Android | L’onglet Éclairage reste au premier plan sur le téléphone. |
-| Studio via le PC | Le relais Windows reste actif. Le téléphone peut s’éteindre. |
+| Night sky | Aurora · Solstice · Nebula · Perseids |
+| Energy | Magma · Duel · Supernova · Reactor |
+| Moving colors | Comet · Synthwave · Tide · Prism |
 
-Si tu sélectionnes un effet intégré via le PC, le relais arrête l’animation en cours et envoie le nouveau réglage. Le mode **Carte mère** suppose un câble de synchronisation adapté. La couleur dépend alors de la carte mère.
+The animation above is a preview. Live playback sends up to four frames per second. How smoothly the LEDs respond depends on the case controller.
+
+## Two ways to control your case
+
+<p align="center">
+  <img src="media/windows.png" width="73%" alt="Windows Studio with all twelve effects, a Prism preview and brightness and speed sliders">
+  &nbsp;
+  <img src="media/android.png" width="23%" alt="Android showing Prism on a three-quarter view of the Quadstellar">
+</p>
+
+**Android** handles lighting, profiles, fans, motorized vents and temperature readings. Drag the model to rotate it, tap a strip in **By zone** to edit its color, or try a Studio scene offline.
+
+**Windows** runs Studio in the system tray. Double-click the tray icon to reopen the controls. Closing the window keeps the animation running. Your last active Studio effect resumes at sign-in when the controller is reachable.
+
+| Lighting mode | What needs to stay on? |
+| --- | --- |
+| Built-in effects and solid colors | The case controller plays these on its own. |
+| Studio from Android | Keep the phone awake with the Lighting tab open. |
+| Studio via PC | Leave the PC awake and signed in. Your phone can be off. |
+
+Applying a built-in effect through the PC stops Studio playback. **Motherboard** mode requires a connected sync cable and lets the motherboard choose the colors.
+
+## Pairing
+
+<img src="media/link.svg" width="100%" alt="Choose an effect on Android. Windows runs the animation and sends colors to the case.">
+
+**Already using Quadstellar Local?** Install the APK over the previous version to keep your profiles and pairing. Leave the case’s Wi-Fi settings in place. The relay uses the existing association with your permission.
+
+1. **Android** — Connect to your home Wi-Fi and make sure the case responds. For a new installation, follow the [Android guide](Android/README.md#first-run).
+2. **Windows** — Save the EXE in a permanent folder and open it. Click **Pair my phone**, select your home network adapter, then **Show PC code**. Your PC can use Ethernet while the case stays on Wi-Fi.
+3. **Android** — Open **PC → Pair my PC**. Enter the PC’s IPv4 address and the five groups of four characters, then tap **Request pairing**. Compare the six digits on both screens before you approve the request on Windows.
+4. **Try Prism** — Open **Lighting → Studio**, select **Prism** and tap **Apply via PC**. Once Windows confirms playback, you can turn your phone off.
+5. **Start automatically** — Enable **Settings → Start when I sign in to Windows** on the PC. Use **Quit app** to stop the relay for this session.
 
 <details>
-<summary><strong>Le PC ne voit pas le boîtier</strong></summary>
+<summary><strong>What if my PC cannot reach the case?</strong></summary>
 
-- Vérifie que le téléphone, le PC et le contrôleur sont sur le même sous-réseau IPv4 privé, sans VPN ni isolation des clients Wi-Fi. Le RJ45 du PC passe par le réseau de la maison.
-- Vérifie l’interface choisie dans Windows. Si le pare-feu demande une autorisation, limite-la au réseau domestique de confiance. Ne redirige aucun port depuis Internet.
-- Si l’adresse a changé, vérifie celle du PC dans le menu **PC** et actualise la connexion au boîtier depuis Android. L’application Windows vérifie la réponse du boîtier avant de sauvegarder l’association.
-- Si le boîtier ne répond toujours pas au PC, conserve l’association Android. La compatibilité de chaque micrologiciel avec une deuxième adresse source reste à confirmer.
+- Check that the PC, phone and controller are on the same private IPv4 subnet. Guest Wi-Fi, client isolation and VPNs may prevent communication.
+- Check which adapter you picked in Windows. If the firewall prompts you, limit access to your trusted home network. Never forward the relay port from the internet.
+- If an address has changed, verify the PC address in the phone’s **PC** menu and reconnect to the case on Android. Windows checks that the controller responds before saving the pairing.
+- Keep your Android pairing if the controller does not respond to Windows. Some controller firmware may reject commands from a second address.
 
 </details>
 
-## Mises à jour
+## Language and updates
 
-La version **0.4.0** vérifie automatiquement les [publications GitHub](https://github.com/ugomeguerditchian/Quadstellar-Local/releases) au plus une fois par jour lorsque l’application fonctionne. Tu peux désactiver la vérification ou la lancer manuellement depuis **PC** sur Android et **Réglages** sous Windows. L’installation demande toujours ton intervention.
+Both apps default to French on a French-language system and English elsewhere. Set them independently using **PC → Language** on Android and **Settings → Language** on Windows. Choose **System**, **English** or **Français**. Custom profile names stay as you entered them.
 
-- **Android** propose l’APK de la nouvelle version. Installe-le sur la version existante pour conserver les profils. Les APK publiés emploient la même clé de test que la version 0.3.0.
-- **Windows** ouvre la publication correspondante. Quitte complètement le relais et remplace l’EXE en gardant son nom et son chemin pour conserver le démarrage automatique. L’EXE est autonome et sans signature d’éditeur. Les empreintes SHA-256 sont jointes à la publication.
+The apps can check [GitHub Releases](https://github.com/ugomeguerditchian/Quadstellar-Local/releases) once a day. You can disable the check or run it manually from the same menus. You decide when to install an update.
 
-Ces mises à jour concernent les applications. Le [micrologiciel du boîtier](Android/docs/firmware.md) reste inchangé.
+- **Android** — Install the new APK over your existing copy. The published builds use the same test signing key as the previous releases.
+- **Windows** — Quit the relay before replacing the EXE. Keep its file name and location to preserve automatic startup. The self-contained EXE has no publisher signature. Each release includes SHA-256 checksums.
 
-## Réseau et confidentialité
+App updates leave the [case firmware](Android/docs/firmware.md) untouched.
 
-La commande fonctionne sur le réseau local sans compte. Le relais écoute sur l’interface choisie pendant l’invitation puis après association (TCP 45876). La liaison téléphone–PC utilise TLS avec vérification du certificat. Windows conserve l’association sous la protection du compte utilisateur. Le téléphone partage son identifiant d’installation et les adresses du contrôleur avec le PC autorisé. Le mot de passe Wi-Fi reste hors de cet échange.
+## Network and privacy
 
-Le protocole UDP du boîtier et la [configuration Wi-Fi initiale](Android/docs/pair.md) par ESPTouch v1 ne chiffrent pas les commandes ou les identifiants au niveau applicatif. Utilise un réseau de confiance. La vérification de version contacte GitHub sans transmettre les réglages, adresses du boîtier ou profils.
+Control works on your local network without an account. The Windows relay listens on the selected adapter during pairing and while paired (TCP 45876). The phone checks the PC’s TLS certificate. After approval, the phone shares its installation ID and the controller’s addresses with that PC. Windows protects the pairing data under your user account. Your Wi-Fi password is never sent to the relay.
 
-## Construire et vérifier
+Use a trusted network. The case’s UDP protocol and [first-time Wi-Fi setup](Android/docs/pair.md) with ESPTouch v1 lack application-level encryption. The optional update check contacts GitHub without sending case addresses, profiles or lighting settings.
 
-Avec PowerShell 7 sur Windows, le SDK .NET 10, un JDK 21, Android SDK 35 et les Build Tools 35.0.0, exécute depuis la racine du dépôt les commandes utiles.
+## Build and test
+
+On Windows, use PowerShell 7, .NET SDK 10, JDK 21, Android SDK Platform 35 and Build Tools 35.0.0. Run the commands from the repository root.
 
 ```powershell
-# Android avec les tests JVM, puis signature locale de développement
+# Build Android, run the JVM tests and sign locally
 ./Android/build.ps1
 
-# Transport Windows simulé en mémoire
+# Test the Windows transport with a simulated controller
 dotnet run --project Tests/ControllerTests.csproj -c Release
 
-# Relais Windows x64 autonome
+# Publish the standalone Windows x64 executable
 dotnet publish Relay/Quadstellar.csproj -c Release -r win-x64 --self-contained true
 ```
 
-La clé de développement générée lors d’une compilation locale est propre à cette compilation et aux suivantes qui la réutilisent. Elle ne permet pas de mettre à jour l’APK publié. [Instructions Android](Android/README.md#reconstruction-sous-windows) · [Commandes](Android/docs/protocol.md) · [Transport Wi-Fi](Android/docs/transport.md)
+Local Android builds create a development signing key. Keep it private for future builds. It cannot update the published APK in place.
 
-L’installation Android, le moteur d’effets et le passage de relais ont été vérifiés en émulation et avec un contrôleur simulé. **La connexion Windows au boîtier physique reste expérimentale.** Commence par un essai court et vérifie le résultat sur les LED.
+[Android build guide](Android/README.md#building-on-windows) · [Commands](Android/docs/protocol.md) · [Wi-Fi transport](Android/docs/transport.md) · [Release packaging](tools/README.md)
+
+Android upgrades and language switching have been tested in an emulator. The relay and playback tests use a simulated controller. **Windows control on a physical case is still experimental.** Start with a short test and check the LEDs.
 
 ---
 
-Projet indépendant pour le Quadstellar original. Aucune affiliation avec DeepCool ou Gamer Storm. Le dépôt ne contient pas l’ancienne application. Les sources adaptées d’ESPTouch sont soumises à la [licence d’Espressif](Android/app/src/main/assets/ESPTouch-LICENSE.txt).
+An independent project for the original Quadstellar, unaffiliated with DeepCool or Gamer Storm. The original vendor app is excluded. The adapted ESPTouch sources retain their [Espressif license](Android/app/src/main/assets/ESPTouch-LICENSE.txt).

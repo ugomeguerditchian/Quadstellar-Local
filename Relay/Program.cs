@@ -37,7 +37,9 @@ internal static class Program
             app.Run();
             watch.Unregister(null);
         } catch(Exception e) {
-            MessageBox.Show("Démarrage impossible. Vérifie les droits de ton compte Windows et l’installation de Quadstellar Local.\n\n"+e.GetType().Name,Name);
+            MessageBox.Show(Language.Text(
+                "Could not start Quadstellar Local. Check your Windows account permissions and app installation.",
+                "Démarrage impossible. Vérifie les droits de ton compte Windows et l’installation de Quadstellar Local.")+"\n\n"+e.GetType().Name,Name);
         }
     }
 }

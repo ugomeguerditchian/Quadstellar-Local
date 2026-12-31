@@ -1,9 +1,9 @@
 package fr.quadstellar.local;
 
-/** Base de la caméra en perspective et cadrage d'après le volume projeté. */
+/** Perspective camera basis and framing from the projected volume. */
 final class OrbitCamera {
     static final float DEFAULT_YAW=-32f, DEFAULT_PITCH=13f;
-    /** Projection cohérente avec case.vert, en pixels depuis le haut gauche. */
+    /** Matches case.vert, in pixels from the top left. */
     static float[] screen(float[] a,float x,float y,float z,int w,int h) {
         float f=1f/(1-(a[6]*x+a[7]*y+a[8]*z)/735f);
         float px=(x*a[0]+y*a[1]+z*a[2])*f;
@@ -11,7 +11,7 @@ final class OrbitCamera {
         return new float[]{w*.5f*(1+(px-a[9])*a[11]),h*.5f*(1-(py-a[10])*a[12])};
     }
 
-    /** Refuse les faces cachées. Le menu reste disponible pour la sélection précise. */
+    /** Ignore hidden faces. The menu remains available for precise selection. */
     static int pick(float yaw,float pitch,int w,int h,float x,float y) {
         if(w<=0 || h<=0 || Math.abs(yaw)>62 || pitch>46) return -1;
         float[] a=new float[13];

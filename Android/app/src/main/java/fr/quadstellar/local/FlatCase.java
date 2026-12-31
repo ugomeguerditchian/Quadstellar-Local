@@ -4,7 +4,7 @@ import android.content.Context;
 import android.graphics.*;
 import android.view.View;
 
-/** Schéma de la façade. Chaque bande, le losange et le motif central ont leur propre canal. */
+/** Front diagram with one channel for each strip, the diamond and the center mark. */
 final class FlatCase extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
@@ -15,7 +15,7 @@ final class FlatCase extends View {
     FlatCase(Context context,Chassis owner) {
         super(context);
         this.owner=owner;
-        setContentDescription("Aperçu de la façade et des couleurs sélectionnées");
+        setContentDescription(L.s("Front view with the selected colors", "Aperçu de la façade et des couleurs sélectionnées"));
     }
 
     void update(LightProfiles.Scene scene) {
@@ -55,7 +55,7 @@ final class FlatCase extends View {
         polygon(c,-96,-64,-82,-82,-64,-96,-14,-76,-9,-70,-9,-38,-38,-9,-70,-9,-76,-14);
         solid(0xff0a121b);
         polygon(c,-93,-64,-80,-80,-64,-93,-14,-74,-12,-70,-12,-41,-41,-12,-70,-12,-74,-14);
-        // Verre teinté et turbine derrière le volet.
+        // Tinted glass and a fan behind the vent.
         gradient(i==0||i==3 ? 0xff354558 : 0xff29384a,0xff101923);
         polygon(c,-92,-64,-79,-79,-64,-92,-15,-73,-14,-69,-14,-42,-42,-14,-69,-14,-73,-15);
         c.save();

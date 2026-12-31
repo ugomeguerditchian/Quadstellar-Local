@@ -17,9 +17,9 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Échanges locaux avec le contrôleur Quadstellar de première génération.
- * Les appels sont bloquants, à effectuer sur un fil de travail.
- * Aucune tâche permanente, aucune émission à la construction.
+ * Local communication with the first-generation Quadstellar controller.
+ * Blocking calls must run on a worker thread.
+ * Construction starts no background tasks and sends no data.
  */
 public final class QuadTransport {
     private static final int PORT = 5876;
@@ -30,7 +30,7 @@ public final class QuadTransport {
     private final byte[] installation;
     private final PortFactory ports;
 
-    /** Sur Android, passer le réseau Wi-Fi avec network::bindSocket. */
+    /** On Android, supply network::bindSocket for the chosen Wi-Fi network. */
     public interface Binder {
         void bind(DatagramSocket socket) throws IOException;
     }
@@ -44,14 +44,14 @@ public final class QuadTransport {
     QuadTransport(String id, PortFactory ports) {
         if (id == null || !id.matches("[0-9a-fA-F]{32}") ||
                 id.matches("0{32}|[fF]{32}")) {
-            throw new IllegalArgumentException("Identifiant d’installation incorrect");
+            throw new IllegalArgumentException("Invalid installation ID");
         }
         this.id = id.toLowerCase(Locale.ROOT);
         this.installation = QuadProtocol.hex(this.id);
         this.ports = ports;
     }
 
-    /** Instantané d'un contrôleur ayant répondu à cette installation. */
+    /** Snapshot of a controller that responded to this installation. */
     public static final class Device {
         public final String mac, ip, firmware;
         public final int fanCount, lightCount, door;
@@ -97,8 +97,8 @@ public final class QuadTransport {
     }
 
     /**
-     * Une diffusion du message de découverte/association de la V1.3.
-     * Appeler uniquement à la demande de l'utilisateur, sur son réseau Wi-Fi.
+     * Broadcast the V1.3 discovery and pairing message once.
+     * Use only at the user's request on their Wi-Fi network.
      */
     public List<Device> discover() throws IOException {
         byte[] request = new byte[50];
@@ -119,22 +119,22 @@ public final class QuadTransport {
         return new ArrayList<>(found.values());
     }
 
-    /** Les deux demandes de mesure sont adressées au seul boîtier sélectionné. */
+    /** Both sensor requests target only the selected case. */
     public Device refresh(Device device) throws IOException {
         requireOwner(device);
         try (Port socket = ports.open()) {
             long now = System.currentTimeMillis();
             byte[] fans = query(socket, device, FANS, now);
-            // Le compteur temporel du protocole avance par pas de 16 ms.
+            // The protocol clock advances in 16 ms steps.
             byte[] temp = query(socket, device, TEMPERATURE, Math.max(System.currentTimeMillis(), now + 16));
             if (temp == null && fans == null) {
-                throw new SocketTimeoutException("Le boîtier ne répond pas");
+                throw new SocketTimeoutException("The case did not respond");
             }
             return new Device(device, fans, temp);
         }
     }
 
-    /** Envoi unique. Le retour confirme l'envoi au système, pas l'exécution matérielle. */
+    /** Send once. A successful return only confirms delivery to the network stack. */
     public void send(Device device, byte[] command) throws IOException {
         requireOwner(device);
         if (command == null || command.length < 35 || command.length > MAX_PACKET ||
@@ -142,7 +142,7 @@ public final class QuadTransport {
                 !forInstallation(command) || !device.mac.equals(macOf(command)) ||
                 u8(command[33]) != command.length - 33 ||
                 command[34] < 1 || command[34] > 3) {
-            throw new IllegalArgumentException("Commande incompatible avec ce boîtier");
+            throw new IllegalArgumentException("Unsupported command for this case");
         }
         try (Port socket = ports.open()) {
             transmit(socket, device.address, command);
@@ -151,7 +151,7 @@ public final class QuadTransport {
 
     private void requireOwner(Device device) {
         if (device == null || !id.equals(device.installationId)) {
-            throw new IllegalArgumentException("Rechercher le boîtier avec cette installation");
+            throw new IllegalArgumentException("Find the case with this installation");
         }
     }
 
@@ -179,7 +179,7 @@ public final class QuadTransport {
                 data == null || data.length < 56 || data.length > MAX_PACKET ||
                 data[0] != 1 || data[2] != 100 || !forInstallation(data)) return null;
         int fans = u8(data[42]), lights = u8(data[55]);
-        // Deux groupes PWM et six zones au maximum sur le contrôleur d'origine.
+        // The original controller supports up to two PWM groups and six zones.
         if (fans < 1 || fans > 2 || lights < 1 || lights > 6 ||
                 data.length < 58 + (lights - 1) * 9 || u8(data[40]) > 9) return null;
         String mac = macOf(data);
@@ -212,7 +212,7 @@ public final class QuadTransport {
     }
 
     private static void checkInterrupted() throws InterruptedIOException {
-        if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException("Échange annulé");
+        if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException("Exchange canceled");
     }
 
     private static void transmit(Port port, InetAddress address, byte[] message) throws IOException {
@@ -231,7 +231,7 @@ public final class QuadTransport {
         }
     }
 
-    // L'interface permet de tester les échanges complets sans ouvrir de socket.
+    // Tests can exercise full exchanges through this interface without opening a socket.
     interface PortFactory { Port open() throws IOException; }
     interface Port extends Closeable {
         void send(DatagramPacket packet) throws IOException;

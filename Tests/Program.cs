@@ -3,7 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using Quadstellar;
 
-// Le constructeur utilise toujours le port factice, sans ouvrir de socket.
+// Use the in-memory port for every controller to keep tests offline.
 static class Program
 {
     const string Id = "00112233445566778899aabbccddeeff", Mac = "02ABCDEF0123";
@@ -14,7 +14,7 @@ static class Program
     static byte[] Hex(string text) => Convert.FromHexString(text.Replace(" ", ""));
     static void Check(bool success)
     {
-        if (!success) throw new Exception("Échec du contrôle " + (checks + 1));
+        if (!success) throw new Exception("Failed check " + (checks + 1));
         checks++;
     }
 
@@ -22,7 +22,7 @@ static class Program
     {
         try { await run(); }
         catch (T) { checks++; return; }
-        throw new Exception("Exception manquante " + typeof(T));
+        throw new Exception("Missing exception " + typeof(T));
     }
 
     sealed class Fake : Controller.IPort
@@ -50,7 +50,7 @@ static class Program
             Check(!Closed);
             if (Replies.Count != 0) return Replies.Dequeue();
             await Task.Delay(-1, ct);
-            throw new Exception("Expiration non reçue");
+            throw new Exception("Expected a timeout");
         }
         public void Dispose() => Closed = true;
         public void Expect(int index, string body)
@@ -147,7 +147,7 @@ static class Program
         {
             if (request[0] != 12 || request[37] != 2) return;
             byte[] fans = Hex("0c006401020304" + Id + "00000000" + Mac + "00020000000004b00000000640");
-            fake.Add(response); // Réponse tardive de température
+            fake.Add(response); // Delayed temperature response
             fake.Add(fans, "192.168.10.77");
             fake.Add(fans[..40]);
             fake.Add([..fans, ..new byte[200]]);
@@ -198,6 +198,6 @@ static class Program
         FakePort.Fail = false;
         Check(await integration.VerifyAsync(None));
         Check(FakePort.Commands == 6 && FakePort.Frames == 2);
-        Console.WriteLine($"Controller OK, {checks} vérifications en mémoire");
+        Console.WriteLine($"Controller OK, {checks} in-memory checks");
     }
 }

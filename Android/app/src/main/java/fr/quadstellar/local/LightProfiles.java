@@ -25,7 +25,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/** Bibliothèque locale d'éclairages. Seul l'écran principal peut appliquer une scène. */
+/** Local lighting profiles. Only the main screen can apply a scene. */
 public final class LightProfiles {
     public static final class Scene {
         public boolean on = true, zones = false;
@@ -47,7 +47,7 @@ public final class LightProfiles {
             return result;
         }
 
-        // Seuls les nombres sont sérialisés. Les noms restent des clés indépendantes.
+        // Only numbers go on the wire. The user's profile name is a separate storage key.
         String encode() {
             StringBuilder s = new StringBuilder();
             s.append(on ? 1 : 0).append(',').append(zones ? 1 : 0).append(',')
@@ -77,34 +77,36 @@ public final class LightProfiles {
             scene.brightness = n[4];
             scene.speed = n[5];
             for (int i = 0; i < 6; i++) scene.colors[i] = n[i + 6] | 0xff000000;
-            if (scene.effect() == null) return null;
+            if (effectName(scene.mode, scene.zones) == null) return null;
             return scene;
         }
 
-        private String effect() {
+        /** Shared by the effect picker and the saved profile list. */
+        static String effectName(int mode, boolean zones) {
             switch (mode) {
-                case 0: return "Fixe";
-                case 1: return "Respiration";
-                case 4: return "Respiration alternée";
-                case 5: return "Respiration circulaire";
+                case 0: return L.s("Solid", "Fixe");
+                case 1: return L.s("Breathing", "Respiration");
+                case 4: return L.s("Alternating breathing", "Respiration alternée");
+                case 5: return L.s("Circular breathing", "Respiration circulaire");
                 case 6: return "Flash";
-                case 9: return "Flash alterné";
-                case 10: return "Flash circulaire";
-                case 18: return "Horloge";
-                case 19: return zones ? "Horloge 2" : null;
-                case 3: return zones ? null : "Sept couleurs";
-                case 16: return zones ? null : "Néon";
-                case 20: return zones ? null : "Carte mère";
-                case 21: return zones ? null : "Horloge multicolore";
-                case 22: return zones ? null : "Flux multicolore";
+                case 9: return L.s("Alternating flash", "Flash alterné");
+                case 10: return L.s("Circular flash", "Flash circulaire");
+                case 18: return L.s("Clock", "Horloge");
+                case 19: return zones ? L.s("Clock 2", "Horloge 2") : null;
+                case 3: return zones ? null : L.s("Seven colors", "Sept couleurs");
+                case 16: return zones ? null : L.s("Neon", "Néon");
+                case 20: return zones ? null : L.s("Motherboard", "Carte mère");
+                case 21: return zones ? null : L.s("Multicolor clock", "Horloge multicolore");
+                case 22: return zones ? null : L.s("Multicolor flow", "Flux multicolore");
                 default: return zones ? null : LiveEffects.name(mode);
             }
         }
 
         private String summary() {
-            if (mode == 20) return "Carte mère";
-            if (!on) return "Éclairage éteint";
-            return (zones ? "6 zones · " : LiveEffects.valid(mode) ? "Studio · " : "") + effect() + " · " + brightness + " %";
+            if (mode == 20) return effectName(mode, zones);
+            if (!on) return L.s("Lights off", "Éclairage éteint");
+            String group = zones ? "6 zones · " : LiveEffects.valid(mode) ? "Studio · " : "";
+            return group + effectName(mode, zones) + " · " + brightness + L.s("%", " %");
         }
     }
 
@@ -131,7 +133,7 @@ public final class LightProfiles {
         ScrollView scroll = new ScrollView(a);
         content = column(18, 18);
         scroll.addView(content);
-        dialog = new AlertDialog.Builder(a).setView(scroll).setNegativeButton("Fermer", null).create();
+        dialog = new AlertDialog.Builder(a).setView(scroll).setNegativeButton(L.s("Close", "Fermer"), null).create();
     }
 
     private static Scene preset(int mode, int rgb, int brightness, int speed) {
@@ -152,12 +154,13 @@ public final class LightProfiles {
 
     private void refresh() {
         content.removeAllViews();
-        content.addView(label("Mes profils", 23, TEXT, true));
-        TextView hint = label("Charge un profil pour le prévisualiser. Utilise ensuite le bouton principal pour l’envoyer.",
+        content.addView(label(L.s("My profiles", "Mes profils"), 23, TEXT, true));
+        TextView hint = label(L.s("Load a profile to preview it, then use the main button to apply it.",
+                "Charge un profil pour le prévisualiser. Utilise ensuite le bouton principal pour l’envoyer."),
                 14, MUTED, false);
         hint.setPadding(0, dp(6), 0, dp(14));
         content.addView(hint);
-        TextView save = label("Enregistrer le réglage actuel", 15, BG, true);
+        TextView save = label(L.s("Save current settings", "Enregistrer le réglage actuel"), 15, BG, true);
         save.setGravity(Gravity.CENTER);
         save.setMinHeight(dp(48));
         save.setPadding(dp(8), dp(6), dp(8), dp(6));
@@ -168,24 +171,24 @@ public final class LightProfiles {
         Map<String, ?> stored = preferences.getAll();
         ArrayList<String> names = new ArrayList<>(stored.keySet());
         Collections.sort(names, String.CASE_INSENSITIVE_ORDER);
-        if (!names.isEmpty()) section("Sur ce téléphone");
+        if (!names.isEmpty()) section(L.s("On this phone", "Sur ce téléphone"));
         for (String name : names) {
             Object value = stored.get(name);
             row(name, value instanceof String ? Scene.decode((String) value) : null, true);
         }
-        section("Préréglages");
-        row("Menthe polaire", preset(0, MINT, 80, 50), false);
-        row("Braise", preset(1, 0xffff713b, 55, 22), false);
+        section(L.s("Presets", "Préréglages"));
+        row(L.s("Polar Mint", "Menthe polaire"), preset(0, MINT, 80, 50), false);
+        row(L.s("Ember", "Braise"), preset(1, 0xffff713b, 55, 22), false);
         Scene aurora = preset(5, 0xff51efba, 85, 38);
         aurora.zones = true;
         aurora.colors = new int[] {0xff51efba, 0xff37d9f9, 0xff508fff,
                 0xff9967fa, 0xffdd85ff, 0xff63c2fa};
-        row("Aurore", aurora, false);
-        row("Minuit", preset(0, 0xff658bff, 18, 50), false);
-        section("Sur le boîtier · sans téléphone après envoi");
-        palette("Éclipse", 19, 33, 75, 0xff8534ff,0xffff5d23,0xff3817b6,0xffff9722,0xffff4726,0xffffdfa1);
-        palette("Lagon", 5, 28, 72, 0xff41ffca,0xff00c8ee,0xff1d47cd,0xff19baff,0xff1077df,0xffbbffed);
-        palette("Crépuscule", 4, 20, 80, 0xff641edd,0xffff762c,0xffb028fa,0xffff375f,0xffef3070,0xffffd063);
+        row(L.s("Dawn", "Aurore"), aurora, false);
+        row(L.s("Midnight", "Minuit"), preset(0, 0xff658bff, 18, 50), false);
+        section(L.s("Runs on the case · no phone needed", "Sur le boîtier · sans téléphone après envoi"));
+        palette(L.s("Eclipse", "Éclipse"), 19, 33, 75, 0xff8534ff,0xffff5d23,0xff3817b6,0xffff9722,0xffff4726,0xffffdfa1);
+        palette(L.s("Lagoon", "Lagon"), 5, 28, 72, 0xff41ffca,0xff00c8ee,0xff1d47cd,0xff19baff,0xff1077df,0xffbbffed);
+        palette(L.s("Dusk", "Crépuscule"), 4, 20, 80, 0xff641edd,0xffff762c,0xffb028fa,0xffff375f,0xffef3070,0xffffd063);
         palette("Glacier", 18, 46, 86, 0xffc6fcff,0xff3989fc,0xff03dbf3,0xff5d54f3,0xff3f69b4,0xffeffcff);
     }
 
@@ -195,7 +198,7 @@ public final class LightProfiles {
         row.setBackground(shape(PANEL));
         LinearLayout entry = column(13, 11);
         entry.addView(label(name, 16, TEXT, true));
-        entry.addView(label(scene == null ? "Profil illisible" : scene.summary(), 13, MUTED, false));
+        entry.addView(label(scene == null ? L.s("Couldn’t read this profile", "Profil illisible") : scene.summary(), 13, MUTED, false));
         row.addView(entry, new LinearLayout.LayoutParams(0, -2, 1));
         if (scene != null) {
             if (scene.on && scene.mode != 20) {
@@ -214,11 +217,11 @@ public final class LightProfiles {
             }
             entry.setBackground(ripple(PANEL));
             entry.setFocusable(true);
-            entry.setContentDescription("Charger " + name + ", " + scene.summary());
+            entry.setContentDescription(L.s("Load ", "Charger ") + name + ", " + scene.summary());
             entry.setOnClickListener(v -> {
                 dialog.dismiss();
                 onSelected.accept(scene.copy());
-                toast("Profil chargé dans l’aperçu.");
+                toast(L.s("Profile loaded in the preview.", "Profil chargé dans l’aperçu."));
             });
         }
         if (editable) {
@@ -226,7 +229,7 @@ public final class LightProfiles {
             delete.setImageResource(android.R.drawable.ic_menu_delete);
             delete.setColorFilter(MUTED);
             delete.setBackground(ripple(PANEL));
-            delete.setContentDescription("Supprimer " + name);
+            delete.setContentDescription(L.s("Delete ", "Supprimer ") + name);
             delete.setOnClickListener(v -> confirm(name, true, null));
             row.addView(delete, dp(48), dp(48));
         }
@@ -238,23 +241,23 @@ public final class LightProfiles {
     private void askName() {
         LinearLayout fields = column(20, 8);
         EditText name = new EditText(activity);
-        name.setHint("Nom du profil");
+        name.setHint(L.s("Profile name", "Nom du profil"));
         name.setFilters(new InputFilter[] {new InputFilter.LengthFilter(36)});
         name.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         name.setSingleLine(true);
         name.setImeOptions(EditorInfo.IME_ACTION_DONE);
         fields.addView(name);
         fields.addView(label(snapshot.summary(), 14, MUTED, false));
-        AlertDialog editor = new AlertDialog.Builder(activity).setTitle("Enregistrer un profil")
-                .setView(fields).setPositiveButton("Enregistrer", null)
-                .setNegativeButton("Annuler", null).create();
+        AlertDialog editor = new AlertDialog.Builder(activity).setTitle(L.s("Save a profile", "Enregistrer un profil"))
+                .setView(fields).setPositiveButton(L.s("Save", "Enregistrer"), null)
+                .setNegativeButton(L.s("Cancel", "Annuler"), null).create();
         editor.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
         open(editor, PANEL);
         name.requestFocus();
         editor.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String key = name.getText().toString().trim();
             if (key.isEmpty()) {
-                name.setError("Donne un nom au profil");
+                name.setError(L.s("Enter a profile name", "Donne un nom au profil"));
                 return;
             }
             for (String existing : preferences.getAll().keySet()) {
@@ -270,17 +273,17 @@ public final class LightProfiles {
     }
 
     private void confirm(String name, boolean deleting, AlertDialog editor) {
-        String verb = deleting ? "Supprimer" : "Remplacer";
+        String verb = deleting ? L.s("Delete", "Supprimer") : L.s("Replace", "Remplacer");
         AlertDialog confirmation = new AlertDialog.Builder(activity)
-                .setTitle(verb + " « " + name + " » ?")
-                .setMessage(deleting ? "Le profil sera supprimé de ce téléphone."
-                        : "Le réglage actuel remplacera le profil enregistré.")
-                .setNegativeButton("Annuler", null)
+                .setTitle(verb + L.s(" “", " « ") + name + L.s("”?", " » ?"))
+                .setMessage(deleting ? L.s("This will delete the profile from this phone.", "Le profil sera supprimé de ce téléphone.")
+                        : L.s("The current settings will replace the saved profile.", "Le réglage actuel remplacera le profil enregistré."))
+                .setNegativeButton(L.s("Cancel", "Annuler"), null)
                 .setPositiveButton(verb, (d, which) -> {
                     if (deleting) {
                         preferences.edit().remove(name).apply();
                         refresh();
-                        toast("Profil supprimé");
+                        toast(L.s("Profile deleted", "Profil supprimé"));
                     } else {
                         save(name, editor);
                     }
@@ -293,7 +296,7 @@ public final class LightProfiles {
         preferences.edit().putString(name, snapshot.encode()).apply();
         editor.dismiss();
         refresh();
-        toast("Profil enregistré sur ce téléphone");
+        toast(L.s("Profile saved on this phone", "Profil enregistré sur ce téléphone"));
     }
 
     private void open(AlertDialog d, int color) {

@@ -125,6 +125,7 @@ public final class PairActivity extends Activity {
     }
 
     @Override protected void onCreate(Bundle state) {
+        L.setLanguage(getSharedPreferences("local", MODE_PRIVATE).getString("ui.language", "system"));
         super.onCreate(state);
         setResult(RESULT_CANCELED);
         getWindow().setStatusBarColor(BG);
@@ -139,31 +140,32 @@ public final class PairActivity extends Activity {
         body.setPadding(dp(21), dp(12), dp(21), dp(28));
         scroll.addView(body, -1, -2);
         setContentView(scroll);
-        TextView back = label(body, "‹   Retour", 16, MINT, 0);
+        TextView back = label(body, L.s("‹   Back", "‹   Retour"), 16, MINT, 0);
         back.setGravity(Gravity.CENTER_VERTICAL);
         back.setMinHeight(dp(48));
         back.setFocusable(true);
         back.setOnClickListener(v -> finish());
-        label(body, "Configurer le Wi-Fi", 28, TEXT, 10);
-        label(body, "Le boîtier est déjà connecté ? Reviens à la recherche. Sinon, mets le contrôleur en mode d’appairage et connecte le téléphone au Wi-Fi 2,4 GHz.", 15, MUTED, 8);
+        label(body, L.s("Set up Wi-Fi", "Configurer le Wi-Fi"), 28, TEXT, 10);
+        label(body, L.s("Already connected? Go back and search for your case. Otherwise, put the controller in pairing mode and connect your phone to 2.4 GHz Wi-Fi.",
+                "Le boîtier est déjà connecté ? Reviens à la recherche. Sinon, mets le contrôleur en mode d’appairage et connecte le téléphone au Wi-Fi 2,4 GHz."), 15, MUTED, 8);
         LinearLayout wifi = card(body);
-        label(wifi, "RÉSEAU DU TÉLÉPHONE", 12, MINT, 0);
+        label(wifi, L.s("PHONE NETWORK", "RÉSEAU DU TÉLÉPHONE"), 12, MINT, 0);
         networkName = label(wifi, "", 20, TEXT, 8);
         networkName.setTextDirection(View.TEXT_DIRECTION_LTR);
         networkHint = label(wifi, "", 14, MUTED, 5);
-        inspect = action(wifi, "Vérifier le Wi-Fi", false, 14);
+        inspect = action(wifi, L.s("Check Wi-Fi", "Vérifier le Wi-Fi"), false, 14);
         inspect.setOnClickListener(v -> checkWifi());
-        configure = action(wifi, "Réglages Wi-Fi", false, 8);
+        configure = action(wifi, L.s("Wi-Fi settings", "Réglages Wi-Fi"), false, 8);
         configure.setOnClickListener(v -> openSettings(false));
         credentials = card(body);
-        label(credentials, "MOT DE PASSE WI-FI", 12, MINT, 0);
+        label(credentials, L.s("WI-FI PASSWORD", "MOT DE PASSE WI-FI"), 12, MINT, 0);
         password = new EditText(this);
         password.setSingleLine(true);
         password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         password.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         password.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         password.setSaveEnabled(false);
-        password.setHint("Mot de passe du réseau");
+        password.setHint(L.s("Network password", "Mot de passe du réseau"));
         password.setHintTextColor(MUTED);
         password.setTextColor(TEXT);
         password.setTextSize(16);
@@ -171,20 +173,22 @@ public final class PairActivity extends Activity {
         password.setBackground(shape(BG, 12, LINE));
         password.setPadding(dp(12), dp(10), dp(12), dp(10));
         add(credentials, password, 12);
-        label(credentials, "ESPTouch v1 diffuse le mot de passe sans chiffrement. Des appareils à proximité pourraient le lire. Utilise de préférence un réseau dédié et de confiance. L’appli ne garde pas le mot de passe.", 14, AMBER, 14);
+        label(credentials, L.s("ESPTouch v1 broadcasts your password without encryption. Nearby devices could read it. Use a dedicated, trusted network if possible. This app does not save your password.",
+                "ESPTouch v1 diffuse le mot de passe sans chiffrement. Des appareils à proximité pourraient le lire. Utilise de préférence un réseau dédié et de confiance. L’appli ne garde pas le mot de passe."), 14, AMBER, 14);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setIndeterminate(true);
         progress.setIndeterminateTintList(ColorStateList.valueOf(MINT));
         progress.setVisibility(View.GONE);
         add(credentials, progress, 10);
-        submit = action(credentials, "Associer le boîtier", true, 16);
+        submit = action(credentials, L.s("Pair my case", "Associer le boîtier"), true, 16);
         submit.setOnClickListener(v -> {
             if (active == null) confirm();
-            else cancel("Appairage interrompu.");
+            else cancel(L.s("Pairing interrupted.", "Appairage interrompu."));
         });
         status = label(body, "", 15, MINT, 12);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        label(body, "Pour les contrôleurs Quadstellar équipés d’un module Espressif ESP8266 ou ESP32.", 13, MUTED, 12);
+        label(body, L.s("For Quadstellar controllers with an Espressif ESP8266 or ESP32 module.",
+                "Pour les contrôleurs Quadstellar équipés d’un module Espressif ESP8266 ou ESP32."), 13, MUTED, 12);
     }
 
     private void openSettings(boolean app) {
@@ -192,7 +196,8 @@ public final class PairActivity extends Activity {
             startActivity(app ? new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:" + getPackageName())) : new Intent(Settings.ACTION_WIFI_SETTINGS));
         } catch (RuntimeException unavailable) {
-            status.setText("Ouvre les paramètres Android pour vérifier les autorisations et le Wi-Fi.");
+            status.setText(L.s("Open Android settings to check permissions and Wi-Fi.",
+                    "Ouvre les paramètres Android pour vérifier les autorisations et le Wi-Fi."));
         }
     }
 
@@ -254,17 +259,19 @@ public final class PairActivity extends Activity {
         credentials.setVisibility(ready ? View.VISIBLE : View.GONE);
         configure.setVisibility(!ready && allowed() ? View.VISIBLE : View.GONE);
         inspect.setVisibility(ready ? View.GONE : View.VISIBLE);
-        inspect.setText(allowed() ? "Actualiser" : requestDenied && !shouldShowRequestPermissionRationale(LOCATION)
-                ? "Autorisations Android" : "Autoriser la lecture du Wi-Fi");
+        inspect.setText(allowed() ? L.s("Refresh", "Actualiser") : requestDenied && !shouldShowRequestPermissionRationale(LOCATION)
+                ? L.s("Android permissions", "Autorisations Android") : L.s("Allow Wi-Fi access", "Autoriser la lecture du Wi-Fi"));
         if (ready) {
             networkName.setText(actual.ssid);
-            networkHint.setText("Wi-Fi 2,4 GHz");
+            networkHint.setText(L.s("2.4 GHz Wi-Fi", "Wi-Fi 2,4 GHz"));
         } else if (!allowed()) {
-            networkName.setText("Accès au Wi-Fi");
-            networkHint.setText("Android demande la localisation précise pour lire le nom et l’identifiant du réseau. L’appli ne relève pas ta position. Tu peux autoriser cet accès uniquement cette fois.");
+            networkName.setText(L.s("Wi-Fi access", "Accès au Wi-Fi"));
+            networkHint.setText(L.s("Android requires precise location access to read the network name and ID. This app does not track your location. You can grant access just this once.",
+                    "Android demande la localisation précise pour lire le nom et l’identifiant du réseau. L’appli ne relève pas ta position. Tu peux autoriser cet accès uniquement cette fois."));
         } else {
-            networkName.setText("Réseau non disponible");
-            networkHint.setText("Vérifie le Wi-Fi 2,4 GHz, l’adresse IPv4 et la localisation Android. L’appairage nécessite une connexion Wi-Fi directe, sans VPN.");
+            networkName.setText(L.s("Network unavailable", "Réseau non disponible"));
+            networkHint.setText(L.s("Check 2.4 GHz Wi-Fi, your IPv4 address and Android location settings. Pairing requires a direct Wi-Fi connection without a VPN.",
+                    "Vérifie le Wi-Fi 2,4 GHz, l’adresse IPv4 et la localisation Android. L’appairage nécessite une connexion Wi-Fi directe, sans VPN."));
         }
     }
 
@@ -277,27 +284,29 @@ public final class PairActivity extends Activity {
         final AccessPoint ap = selected;
         if (ap == null || !ap.matches(currentWifi())) {
             renderNetwork();
-            status.setText("Le réseau a changé. Vérifie la connexion.");
+            status.setText(L.s("The network changed. Check your connection.",
+                    "Le réseau a changé. Vérifie la connexion."));
             return;
         }
         if (password.length() == 0) {
-            password.setError("Saisis le mot de passe Wi-Fi.");
+            password.setError(L.s("Enter the Wi-Fi password.", "Saisis le mot de passe Wi-Fi."));
             password.requestFocus();
             return;
         }
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(password.getWindowToken(), 0);
         new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle("Autoriser la diffusion locale ?")
-                .setMessage("Le mot de passe du Wi-Fi sera diffusé sans chiffrement pendant 45 secondes au maximum. Ne continue que si tu maîtrises ce réseau et que le boîtier est prêt.")
-                .setNegativeButton("Annuler", null)
-                .setPositiveButton("Diffuser", (dialog, which) -> begin(ap))
+                .setTitle(L.s("Allow local broadcast?", "Autoriser la diffusion locale ?"))
+                .setMessage(L.s("Your Wi-Fi password will be broadcast without encryption for up to 45 seconds. Continue only if you control this network and the case is ready.",
+                        "Le mot de passe du Wi-Fi sera diffusé sans chiffrement pendant 45 secondes au maximum. Ne continue que si tu maîtrises ce réseau et que le boîtier est prêt."))
+                .setNegativeButton(L.s("Cancel", "Annuler"), null)
+                .setPositiveButton(L.s("Broadcast", "Diffuser"), (dialog, which) -> begin(ap))
                 .show();
     }
 
     private void begin(AccessPoint ap) {
         if (active != null || !ap.matches(currentWifi())) {
             renderNetwork();
-            status.setText("Réseau modifié. Appairage annulé.");
+            status.setText(L.s("The network changed. Pairing canceled.", "Réseau modifié. Appairage annulé."));
             return;
         }
         ByteBuffer utf8 = StandardCharsets.UTF_8.encode(CharBuffer.wrap(password.getText()));
@@ -307,13 +316,15 @@ public final class PairActivity extends Activity {
         password.getText().clear();
         if (key.length < 8 || key.length > 63) {
             Arrays.fill(key, (byte) 0);
-            password.setError("Utilise un mot de passe Wi-Fi de 8 à 63 octets.");
+            password.setError(L.s("Use a Wi-Fi password between 8 and 63 bytes long.",
+                    "Utilise un mot de passe Wi-Fi de 8 à 63 octets."));
             return;
         }
         Attempt attempt = new Attempt(ap, key);
         active = attempt;
         busy(true);
-        status.setText("Appairage en cours… Garde l’application ouverte pendant une minute.");
+        status.setText(L.s("Pairing… Keep the app open for one minute.",
+                "Appairage en cours… Garde l’application ouverte pendant une minute."));
         new Thread(attempt, "Quadstellar-Pair").start();
         main.postDelayed(monitor, 1000L);
     }
@@ -321,7 +332,8 @@ public final class PairActivity extends Activity {
     private final Runnable monitor = new Runnable() {
         @Override public void run() {
             if (active == null) return;
-            if (!active.ap.matches(currentWifi())) cancel("Connexion Wi-Fi modifiée. Appairage annulé.");
+            if (!active.ap.matches(currentWifi())) cancel(L.s("The Wi-Fi connection changed. Pairing canceled.",
+                    "Connexion Wi-Fi modifiée. Appairage annulé."));
             else main.postDelayed(this, 1000L);
         }
     };
@@ -331,7 +343,7 @@ public final class PairActivity extends Activity {
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         password.setEnabled(!running);
         progress.setVisibility(running ? View.VISIBLE : View.GONE);
-        submit.setText(running ? "Annuler l’appairage" : "Associer le boîtier");
+        submit.setText(running ? L.s("Cancel pairing", "Annuler l’appairage") : L.s("Pair my case", "Associer le boîtier"));
     }
 
     private void cancel(String reason) {
@@ -355,12 +367,14 @@ public final class PairActivity extends Activity {
             finish();
         } else {
             renderNetwork();
-            status.setText("Aucune confirmation. Essaie la recherche du boîtier avant de recommencer l’appairage.");
+            status.setText(L.s("No confirmation received. Try searching for the case before starting pairing again.",
+                    "Aucune confirmation. Essaie la recherche du boîtier avant de recommencer l’appairage."));
         }
     }
 
     @Override protected void onStop() {
-        cancel("Appairage interrompu en quittant l’écran.");
+        cancel(L.s("Pairing stopped when you left this screen.",
+                "Appairage interrompu en quittant l’écran."));
         password.getText().clear();
         super.onStop();
     }

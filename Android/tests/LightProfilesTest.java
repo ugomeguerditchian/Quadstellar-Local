@@ -1,11 +1,11 @@
 package fr.quadstellar.local;
 
-/** Stockage local des profils, testé hors Android. */
+/** Local profile storage on the JVM. */
 public final class LightProfilesTest {
     private static int count;
     private static void check(boolean value) {
         count++;
-        if(!value) throw new AssertionError("Vérification profil "+count);
+        if(!value) throw new AssertionError("Profile check "+count);
     }
     public static void main(String[] args) {
         for(int mode:new int[]{0,1,6,4,9,5,10,18,19,3,16,21,22,20}) {
@@ -26,6 +26,21 @@ public final class LightProfilesTest {
                 }
             }
         }
+        // The labels follow the current language, while existing profiles keep their mode IDs.
+        LightProfiles.Scene saved=new LightProfiles.Scene();
+        saved.mode=22;
+        L.setLanguage("fr");
+        check("Flux multicolore".equals(LightProfiles.Scene.effectName(saved.mode,false)));
+        check("Horloge 2".equals(LightProfiles.Scene.effectName(19,true)));
+        String encoded=saved.encode();
+        L.setLanguage("en");
+        LightProfiles.Scene opened=LightProfiles.Scene.decode(encoded);
+        check(opened!=null && opened.encode().equals(encoded));
+        check("Multicolor flow".equals(LightProfiles.Scene.effectName(opened.mode,false)));
+        check("Clock 2".equals(LightProfiles.Scene.effectName(19,true)));
+        check(LightProfiles.Scene.effectName(19,false)==null);
+        check(LightProfiles.Scene.effectName(22,true)==null);
+        L.setLanguage("system");
         check(LightProfiles.Scene.decode(null)==null);
         check(LightProfiles.Scene.decode("1,2")==null);
         check(LightProfiles.Scene.decode("1,0,0,1,101,0,0,0,0,0,0,0")==null);

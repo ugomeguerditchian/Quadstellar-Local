@@ -13,10 +13,10 @@ using System.Threading.Tasks;
 
 namespace Quadstellar;
 
-internal sealed record Request(int v,string? op,string? token,string? scene,string? mac,string? ip,string? id,string? check);
-internal sealed record Reply(bool ok,string text,bool playing=false);
+internal sealed record Request(int v,string? op,string? token,string? scene,string? mac,string? ip,string? id,string? check,string? lang=null);
+internal sealed record Reply(bool ok,string text,bool playing=false,string lang="fr");
 
-/// <summary>Une seule interface, un message par connexion TLS, pas de découverte réseau.</summary>
+/// <summary>Listen on one interface and accept one message per TLS connection. No network discovery.</summary>
 internal sealed class PhoneServer : IDisposable
 {
     readonly TcpListener listener;

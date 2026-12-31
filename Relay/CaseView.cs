@@ -5,10 +5,10 @@ using System.Windows.Media;
 
 namespace Quadstellar;
 
-/// <summary>Façade du Quadstellar d'origine. Le rythme de rafraîchissement est celui du relais.</summary>
+/// <summary>Front view of the original Quadstellar. The relay controls the refresh rate.</summary>
 public sealed class CaseView : FrameworkElement
 {
-    // Même repère que le modèle Android, avec l'axe vertical orienté vers le bas.
+    // Same coordinates as the Android model, with the vertical axis facing down.
     private static readonly Geometry Shell = Shape("M2,19 L2,55 7,68 61,99 64,99 84,84 99,64 99,61 68,7 55,2 19,2 Z");
     private static readonly Geometry Glass = Shape("M9,39 L9,63 10.5,66 60,94.5 63,94.5 81,81 94.5,63 94.5,60 66,10.5 63,9 39,9 36,10 10,36 Z");
     private static readonly Geometry Mark = Shape("F0 M-5,-3 L-3.1,-4.8 3.1,-4.8 5,-3 5,2.4 1.4,5.8 .1,4.2 -2.3,4.2 -5,1.6 Z M-.84,-2.8 L-2.2,-2.8 -3,-2 -3,1 -1.7,2.3 -.84,2.3 Z M.84,-2.8 L2.2,-2.8 3,-2 3,1.5 .84,3.5 Z");
@@ -28,15 +28,15 @@ public sealed class CaseView : FrameworkElement
     public CaseView()
     {
         IsHitTestVisible = false;
-        System.Windows.Automation.AutomationProperties.SetName(this, "Aperçu de la façade du Quadstellar");
+        System.Windows.Automation.AutomationProperties.SetName(this, "Quadstellar front panel preview");
         SetLights([0, 0, 0, 0, 0, 0]);
     }
 
-    /// <summary>Haut, droite, bas, gauche, contour et centre. Les intensités sont déjà appliquées.</summary>
+    /// <summary>Top, right, bottom, left, outline and center. Brightness has already been applied.</summary>
     public void SetLights(int[] rgb)
     {
         ArgumentNullException.ThrowIfNull(rgb);
-        if (rgb.Length < 6) throw new ArgumentException("Six couleurs sont nécessaires.", nameof(rgb));
+        if (rgb.Length < 6) throw new ArgumentException("Six colors are required.", nameof(rgb));
         for (int i = 0; i < 6; i++)
         {
             int value = rgb[i] & 0xFFFFFF;
@@ -62,7 +62,7 @@ public sealed class CaseView : FrameworkElement
         double t = motion.Elapsed.TotalSeconds;
         for (int i = 0; i < 4; i++)
         {
-            // Mouvement décoratif derrière le verre. Aucune mesure de régime n'est simulée.
+            // Decorative motion behind the glass. This does not simulate fan readings.
             dc.PushTransform(Turns[i]);
             dc.PushTransform(new RotateTransform((t * (46 + i * 2) + i * 15) % 360, 49, 49));
             dc.DrawDrawing(Rotor);
@@ -82,7 +82,7 @@ public sealed class CaseView : FrameworkElement
         dc.Pop();
     }
 
-    // Les pièces fixes et les éclairages inchangés restent des dessins vectoriels figés.
+    // Reuse frozen vector drawings for static parts and unchanged lights.
     private static DrawingGroup Record(Action<DrawingContext> draw)
     {
         var group = new DrawingGroup();
@@ -170,7 +170,7 @@ public sealed class CaseView : FrameworkElement
             dc.PushClip(Glass);
             dc.DrawGeometry(Fade(50-39*side,50-31*vertical,50+39*side,50+31*vertical,
                 (0,C(0x627082,180)), (.29,C(0x424F60,158)), (.73,C(0x1C2633,122)), (1,C(0x101822,145))), null, Glass);
-            // Reflet d'une longue source de lumière sur les quatre volets inclinés.
+            // Reflection of a long light source on the four tilted shutters.
             double offset = side == vertical ? 47 : 58;
             double x = 50 + (offset-50)*side;
             dc.DrawGeometry(Fade(x-40*side,50-12*vertical,x+40*side,50+12*vertical,
